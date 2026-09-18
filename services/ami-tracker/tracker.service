@@ -1,0 +1,14 @@
+[Unit]
+Description=KSB Call Center AMI Realtime Tracker
+After=network.target asterisk.service
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/ksb-call-center/services/ami-tracker
+ExecStart=/opt/ksb-call-center/services/ami-tracker/venv/bin/python tracker.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

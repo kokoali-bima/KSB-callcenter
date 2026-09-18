@@ -1,0 +1,40 @@
+# Environment
+.env
+*.env.local
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+venv/
+.venv/
+
+# Keys & Secrets
+*.key
+*.pem
+*.crt
+privatekey*
+*.secret
+
+# WireGuard generated keys
+configs/wireguard/keys/
+
+# Logs
+*.log
+logs/
+
+# IDE
+.vscode/
+.idea/
+
+# Recordings
+recordings/
+
+# Temp
+*.tmp
+*.bak
+*.swp

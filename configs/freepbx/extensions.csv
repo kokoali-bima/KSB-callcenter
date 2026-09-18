@@ -1,0 +1,19 @@
+# FreePBX Extensions Bulk Import
+# Format: extension,name,secret,context,sip_ip
+# Deploy via: scripts/03-import-freepbx-bulk.sh
+#
+# Call Center Operators (local network)
+101,Operator CC 1,__EXT_PASS_101__,from-internal,192.168.1.201
+102,Operator CC 2,__EXT_PASS_102__,from-internal,192.168.1.202
+#
+# Puskesmas (via WireGuard VPN)
+201,Puskesmas Alas,__EXT_PASS_201__,from-internal,10.10.10.10
+202,Puskesmas Alas Barat,__EXT_PASS_202__,from-internal,10.10.10.11
+203,Puskesmas Buer,__EXT_PASS_203__,from-internal,10.10.10.12
+204,Puskesmas Utan,__EXT_PASS_204__,from-internal,10.10.10.13
+205,Puskesmas Rhee,__EXT_PASS_205__,from-internal,10.10.10.14
+206,Puskesmas Batulanteh,__EXT_PASS_206__,from-internal,10.10.10.15
+207,Puskesmas Moyo Hilir,__EXT_PASS_207__,from-internal,10.10.10.16
+208,Puskesmas Moyo Utara,__EXT_PASS_208__,from-internal,10.10.10.17
+209,Puskesmas Lape,__EXT_PASS_209__,from-internal,10.10.10.18
+210,Puskesmas Lopok,__EXT_PASS_210__,from-internal,10.10.10.19

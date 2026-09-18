@@ -1,0 +1,22 @@
+# FreePBX Inbound Routes — GSM Number to Puskesmas Mapping
+# Format: description,did_number,destination_type,destination_id
+# Deploy via: scripts/03-import-freepbx-bulk.sh
+#
+# Direct routes: 1 GSM number → 1 Puskesmas (NO IVR/operator)
+Direct-Puskesmas-Alas,__SIM_SLOT_01__,extension,201
+Direct-Puskesmas-Alas-Barat,__SIM_SLOT_02__,extension,202
+Direct-Puskesmas-Buer,__SIM_SLOT_03__,extension,203
+Direct-Puskesmas-Utan,__SIM_SLOT_04__,extension,204
+Direct-Puskesmas-Rhee,__SIM_SLOT_05__,extension,205
+Direct-Puskesmas-Batulanteh,__SIM_SLOT_06__,extension,206
+Direct-Puskesmas-Moyo-Hilir,__SIM_SLOT_07__,extension,207
+Direct-Puskesmas-Moyo-Utara,__SIM_SLOT_08__,extension,208
+Direct-Puskesmas-Lape,__SIM_SLOT_09__,extension,209
+Direct-Puskesmas-Lopok,__SIM_SLOT_10__,extension,210
+#
+# Call Center main numbers
+Inbound-CC-Utama,__SIM_SLOT_11__,ringgroup,600
+Inbound-CC-Cadangan,__SIM_SLOT_12__,ringgroup,600
+#
+# Catch-all (no DID match)
+Default-to-CC,,ringgroup,600

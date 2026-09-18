@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Realtime Call Tracking & GSM Mapping — Call Center KSB</title>
+    <meta name="description" content="Panduan teknis realtime call tracking per Puskesmas dan mapping 1 nomor GSM ke 1 Puskesmas di FreePBX/Asterisk.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg-primary: #0a0e1a;
+            --bg-secondary: #111827;
+            --bg-card: rgba(17, 24, 39, 0.7);
+            --bg-code: #1a1f35;
+            --border-color: rgba(99, 102, 241, 0.15);
+            --border-glow: rgba(99, 102, 241, 0.4);
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent-indigo: #818cf8;
+            --accent-violet: #a78bfa;
+            --accent-cyan: #22d3ee;
+            --accent-emerald: #34d399;
+            --accent-amber: #fbbf24;
+            --accent-rose: #fb7185;
+            --accent-orange: #fb923c;
+            --gradient-primary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --gradient-cyan: linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%);
+            --gradient-emerald: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            --gradient-amber: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            --gradient-rose: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%);
+            --shadow-glow: 0 0 30px rgba(99, 102, 241, 0.15);
+            --radius: 16px;
+            --radius-sm: 10px;
+            --radius-xs: 6px;
+        }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.7;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background:
+                radial-gradient(ellipse 600px 400px at 20% 20%, rgba(99, 102, 241, 0.08), transparent),
+                radial-gradient(ellipse 500px 500px at 80% 60%, rgba(6, 182, 212, 0.06), transparent);
+            pointer-events: none; z-index: 0;
+        }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg-primary); }
+        ::-webkit-scrollbar-thumb { background: rgba(99, 102, 241, 0.3); border-radius: 4px; }
+
+        .container { max-width: 1100px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+
+        /* Hero */
+        .hero { padding: 60px 0 40px; text-align: center; }
+        .hero-badge {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 8px 20px;
+            background: rgba(6, 182, 212, 0.1); border: 1px solid rgba(6, 182, 212, 0.25);
+            border-radius: 100px; font-size: 0.8rem; font-weight: 600;
+            color: var(--accent-cyan); letter-spacing: 0.05em; text-transform: uppercase;
+            margin-bottom: 20px; animation: fadeInDown 0.6s ease;
+        }
+        .hero-badge .dot { width: 8px; height: 8px; background: var(--accent-emerald); border-radius: 50%; animation: pulse-dot 2s infinite; }
+        .hero h1 {
+            font-size: clamp(2rem, 4.5vw, 3rem); font-weight: 900; line-height: 1.15; margin-bottom: 16px;
+            background: linear-gradient(135deg, #f1f5f9, #22d3ee, #818cf8);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+            animation: fadeInDown 0.6s ease 0.1s both;
+        }
+        .hero p { font-size: 1.05rem; color: var(--text-secondary); max-width: 720px; margin: 0 auto; animation: fadeInDown 0.6s ease 0.2s both; }
+
+        /* Section */
+        .section { margin-bottom: 48px; }
+        .section-header { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; padding-bottom: 14px; border-bottom: 1px solid var(--border-color); }
+        .section-icon { width: 48px; height: 48px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; flex-shrink: 0; }
+        .section-header h2 { font-size: 1.5rem; font-weight: 800; line-height: 1.3; }
+        .section-header h2 small { display: block; font-size: 0.78rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 2px; }
+
+        /* Card */
+        .card {
+            background: var(--bg-card); backdrop-filter: blur(20px);
+            border: 1px solid var(--border-color); border-radius: var(--radius);
+            padding: 28px; margin-bottom: 20px; transition: all 0.3s ease;
+        }
+        .card:hover { border-color: var(--border-glow); box-shadow: var(--shadow-glow); }
+        .card h3 { font-size: 1.1rem; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; gap: 10px; }
+        .card h4 { font-size: 0.95rem; font-weight: 600; color: var(--accent-violet); margin: 20px 0 10px; }
+        .card p, .card li { color: var(--text-secondary); font-size: 0.92rem; }
+        .card ul, .card ol { padding-left: 20px; margin: 8px 0; }
+        .card li { margin-bottom: 6px; }
+
+        /* Tags */
+        .tag { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; }
+        .tag-green { background: rgba(52, 211, 153, 0.12); color: var(--accent-emerald); }
+        .tag-amber { background: rgba(251, 191, 36, 0.12); color: var(--accent-amber); }
+        .tag-rose { background: rgba(251, 113, 133, 0.12); color: var(--accent-rose); }
+        .tag-cyan { background: rgba(34, 211, 238, 0.12); color: var(--accent-cyan); }
+        .tag-indigo { background: rgba(129, 140, 248, 0.12); color: var(--accent-indigo); }
+
+        /* Alert */
+        .alert { display: flex; gap: 14px; padding: 16px 20px; border-radius: var(--radius-sm); margin: 16px 0; border-left: 4px solid; }
+        .alert-icon { font-size: 1.2rem; flex-shrink: 0; margin-top: 2px; }
+        .alert-content { flex: 1; }
+        .alert-content strong { display: block; margin-bottom: 4px; font-size: 0.85rem; }
+        .alert-content p { font-size: 0.88rem; line-height: 1.6; }
+        .alert-tip { background: rgba(52, 211, 153, 0.06); border-color: var(--accent-emerald); }
+        .alert-tip strong { color: var(--accent-emerald); }
+        .alert-info { background: rgba(34, 211, 238, 0.06); border-color: var(--accent-cyan); }
+        .alert-info strong { color: var(--accent-cyan); }
+        .alert-warning { background: rgba(251, 191, 36, 0.06); border-color: var(--accent-amber); }
+        .alert-warning strong { color: var(--accent-amber); }
+
+        /* Code Block */
+        .code-block { position: relative; margin: 14px 0; border-radius: var(--radius-sm); overflow: hidden; border: 1px solid rgba(99, 102, 241, 0.1); }
+        .code-header { display: flex; align-items: center; justify-content: space-between; padding: 8px 16px; background: rgba(99, 102, 241, 0.08); border-bottom: 1px solid rgba(99, 102, 241, 0.1); }
+        .code-lang { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent-indigo); }
+        .code-copy { background: none; border: 1px solid rgba(255,255,255,0.1); color: var(--text-muted); padding: 4px 10px; border-radius: 6px; font-size: 0.72rem; cursor: pointer; font-family: 'Inter'; transition: all 0.2s; }
+        .code-copy:hover { border-color: var(--accent-indigo); color: var(--accent-indigo); }
+        pre { background: var(--bg-code); padding: 18px 20px; overflow-x: auto; font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; line-height: 1.7; color: #cbd5e1; }
+        pre .comment { color: #4a5568; font-style: italic; }
+        pre .keyword { color: var(--accent-violet); }
+        pre .string { color: var(--accent-emerald); }
+        pre .function { color: var(--accent-cyan); }
+        pre .variable { color: var(--accent-amber); }
+        pre .number { color: var(--accent-orange); }
+
+        /* Table */
+        .table-wrapper { overflow-x: auto; border-radius: var(--radius-sm); margin: 16px 0; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+        th { background: rgba(99, 102, 241, 0.15); color: var(--accent-indigo); font-weight: 700; text-align: left; padding: 12px 16px; white-space: nowrap; border-bottom: 2px solid rgba(99, 102, 241, 0.2); }
+        th:first-child { border-radius: var(--radius-xs) 0 0 0; }
+        th:last-child { border-radius: 0 var(--radius-xs) 0 0; }
+        td { padding: 10px 16px; border-bottom: 1px solid rgba(255,255,255,0.04); color: var(--text-secondary); }
+        tr:hover td { background: rgba(99,102,241,0.04); }
+        td:first-child { font-weight: 600; color: var(--text-primary); white-space: nowrap; }
+
+        /* Mapping Grid */
+        .mapping-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; margin: 16px 0; }
+        .mapping-item {
+            display: flex; align-items: center; gap: 14px; padding: 14px 18px;
+            background: rgba(17, 24, 39, 0.5); border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm); transition: all 0.2s;
+        }
+        .mapping-item:hover { border-color: var(--border-glow); transform: translateY(-1px); }
+        .mapping-sim { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 52px; }
+        .mapping-sim .sim-icon { font-size: 1.3rem; }
+        .mapping-sim .sim-label { font-size: 0.65rem; font-weight: 700; color: var(--accent-rose); letter-spacing: 0.05em; }
+        .mapping-arrow { color: var(--text-muted); font-size: 1.2rem; }
+        .mapping-dest { flex: 1; }
+        .mapping-dest .dest-name { font-weight: 700; font-size: 0.88rem; color: var(--text-primary); }
+        .mapping-dest .dest-ext { font-family: 'JetBrains Mono'; font-size: 0.78rem; color: var(--accent-cyan); }
+        .mapping-dest .dest-num { font-family: 'JetBrains Mono'; font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
+
+        /* Dashboard Preview */
+        .dashboard-preview {
+            background: linear-gradient(135deg, rgba(17, 24, 39, 0.9), rgba(15, 23, 42, 0.95));
+            border: 1px solid var(--border-color); border-radius: var(--radius);
+            padding: 24px; margin: 20px 0; overflow: hidden;
+        }
+        .dashboard-title { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); margin-bottom: 16px; }
+        .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .stat-card {
+            background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 12px; padding: 16px; text-align: center;
+        }
+        .stat-card .stat-value { font-size: 2rem; font-weight: 900; line-height: 1; margin-bottom: 4px; }
+        .stat-card .stat-label { font-size: 0.72rem; color: var(--text-muted); font-weight: 500; }
+        .stat-card.active .stat-value { color: var(--accent-emerald); }
+        .stat-card.total .stat-value { color: var(--accent-cyan); }
+        .stat-card.answered .stat-value { color: var(--accent-indigo); }
+        .stat-card.missed .stat-value { color: var(--accent-rose); }
+
+        .puskesmas-list { display: grid; gap: 8px; }
+        .puskesmas-row {
+            display: grid; grid-template-columns: auto 1fr auto auto auto auto;
+            align-items: center; gap: 12px; padding: 10px 16px;
+            background: rgba(255,255,255,0.02); border-radius: 8px;
+            font-size: 0.84rem; border: 1px solid transparent; transition: all 0.2s;
+        }
+        .puskesmas-row:hover { border-color: rgba(255,255,255,0.06); background: rgba(255,255,255,0.04); }
+        .puskesmas-row .status-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+        .puskesmas-row .status-dot.online { background: var(--accent-emerald); box-shadow: 0 0 8px rgba(52, 211, 153, 0.5); animation: pulse-dot 2s infinite; }
+        .puskesmas-row .status-dot.idle { background: var(--text-muted); }
+        .puskesmas-row .status-dot.oncall { background: var(--accent-amber); box-shadow: 0 0 8px rgba(251, 191, 36, 0.5); animation: pulse-dot 1s infinite; }
+        .puskesmas-row .name { font-weight: 600; color: var(--text-primary); }
+        .puskesmas-row .metric { text-align: center; min-width: 50px; }
+        .puskesmas-row .metric .val { font-weight: 700; font-family: 'JetBrains Mono'; font-size: 0.9rem; }
+        .puskesmas-row .metric .lbl { font-size: 0.65rem; color: var(--text-muted); }
+
+        .puskesmas-header { font-weight: 700 !important; color: var(--text-muted) !important; font-size: 0.72rem !important; text-transform: uppercase; letter-spacing: 0.05em; background: transparent !important; border-bottom: 1px solid rgba(255,255,255,0.06) !important; }
+        .puskesmas-header .status-dot { background: transparent !important; box-shadow: none !important; animation: none !important; }
+        .puskesmas-header .name { color: var(--text-muted) !important; }
+
+        /* Mermaid */
+        .mermaid-wrapper { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius); padding: 28px; margin: 20px 0; text-align: center; overflow-x: auto; }
+
+        /* Accordion */
+        .accordion { margin: 16px 0; }
+        .accordion-item { border: 1px solid var(--border-color); border-radius: var(--radius-sm); margin-bottom: 8px; overflow: hidden; transition: border-color 0.3s; }
+        .accordion-item:hover { border-color: var(--border-glow); }
+        .accordion-trigger {
+            width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+            padding: 14px 20px; background: rgba(17,24,39,0.5); border: none;
+            color: var(--text-primary); font-family: 'Inter'; font-size: 0.92rem; font-weight: 600;
+            cursor: pointer; text-align: left; transition: all 0.2s;
+        }
+        .accordion-trigger:hover { background: rgba(99,102,241,0.06); }
+        .accordion-trigger .chevron { font-size: 0.8rem; color: var(--text-muted); transition: transform 0.3s; flex-shrink: 0; }
+        .accordion-item.open .accordion-trigger .chevron { transform: rotate(180deg); }
+        .accordion-body { max-height: 0; overflow: hidden; transition: max-height 0.4s ease; }
+        .accordion-item.open .accordion-body { max-height: 8000px; }
+        .accordion-inner { padding: 20px; border-top: 1px solid var(--border-color); }
+
+        /* Step List */
+        .step-list { counter-reset: step; }
+        .step-item {
+            display: flex; gap: 16px; padding: 16px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.04);
+        }
+        .step-item:last-child { border-bottom: none; }
+        .step-num {
+            counter-increment: step;
+            display: flex; align-items: center; justify-content: center;
+            width: 32px; height: 32px; border-radius: 10px;
+            background: var(--gradient-primary); color: white;
+            font-size: 0.8rem; font-weight: 800; flex-shrink: 0;
+        }
+        .step-num::before { content: counter(step); }
+        .step-content h4 { font-size: 0.92rem; font-weight: 700; margin-bottom: 4px; color: var(--text-primary); }
+        .step-content p { font-size: 0.88rem; color: var(--text-secondary); }
+
+        /* Footer */
+        .footer { text-align: center; padding: 40px 0; color: var(--text-muted); font-size: 0.82rem; border-top: 1px solid var(--border-color); }
+
+        @keyframes fadeInDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes pulse-dot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(0.8); } }
+
+        @media (max-width: 768px) {
+            .hero { padding: 40px 0 24px; }
+            .container { padding: 0 16px; }
+            .card { padding: 20px; }
+            .mapping-grid { grid-template-columns: 1fr; }
+            .stats-row { grid-template-columns: repeat(2, 1fr); }
+            .puskesmas-row { grid-template-columns: auto 1fr auto auto; font-size: 0.78rem; }
+            .puskesmas-row .metric:nth-child(n+5) { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <!-- HERO -->
+    <header class="hero">
+        <div class="hero-badge">
+            <span class="dot"></span>
+            Dokumen Teknis — Lanjutan
+        </div>
+        <h1>Realtime Call Tracking &<br>GSM Number Mapping</h1>
+        <p>Panduan teknis bagaimana melacak status panggilan per Puskesmas secara <strong>realtime</strong>, serta cara mapping <strong>1 nomor GSM = 1 Puskesmas</strong> dengan auto-divert ke Call Center jika tidak diangkat.</p>
+    </header>
+
+    <!-- ============================================ -->
+    <!-- PART A: REALTIME CALL TRACKING -->
+    <!-- ============================================ -->
+    <section class="section" id="tracking">
+        <div class="section-header">
+            <div class="section-icon" style="background: var(--gradient-cyan);">📊</div>
+            <h2>
+                <small>Bagian A</small>
+                Realtime Call Tracking per Puskesmas
+            </h2>
+        </div>
+
+        <div class="alert alert-tip">
+            <span class="alert-icon">✅</span>
+            <div class="alert-content">
+                <strong>Jawaban: Sangat bisa 100% realtime!</strong>
+                <p>FreePBX/Asterisk memiliki <strong>AMI (Asterisk Manager Interface)</strong> yang mengirim event secara <strong>event-driven</strong> — artinya data langsung dikirim saat kejadian terjadi, tanpa delay polling. Kita bisa tahu persis kapan telepon masuk, sedang diangkat, atau missed.</p>
+            </div>
+        </div>
+
+        <!-- Dashboard Preview -->
+        <div class="card">
+            <h3>🖥️ Contoh Dashboard Realtime yang Bisa Dibangun</h3>
+            <p style="margin-bottom: 16px;">Ini adalah mockup dashboard monitoring yang bisa dibuat menggunakan data dari FreePBX AMI + CDR:</p>
+
+            <div class="dashboard-preview">
+                <div class="dashboard-title">📡 Live Call Center Dashboard — Hari Ini (18 Sep 2026)</div>
+
+                <div class="stats-row">
+                    <div class="stat-card active">
+                        <div class="stat-value">2</div>
+                        <div class="stat-label">Panggilan Aktif</div>
+                    </div>
+                    <div class="stat-card total">
+                        <div class="stat-value">47</div>
+                        <div class="stat-label">Total Panggilan Hari Ini</div>
+                    </div>
+                    <div class="stat-card answered">
+                        <div class="stat-value">39</div>
+                        <div class="stat-label">Dijawab (Answered)</div>
+                    </div>
+                    <div class="stat-card missed">
+                        <div class="stat-value">8</div>
+                        <div class="stat-label">Missed / Tidak Dijawab</div>
+                    </div>
+                </div>
+
+                <div class="puskesmas-list">
+                    <div class="puskesmas-row puskesmas-header">
+                        <div class="status-dot"></div>
+                        <div class="name">Puskesmas</div>
+                        <div class="metric"><div class="val">Status</div></div>
+                        <div class="metric"><div class="val">Total</div></div>
+                        <div class="metric"><div class="val" style="color:var(--accent-indigo)">✓ Jwb</div></div>
+                        <div class="metric"><div class="val" style="color:var(--accent-rose)">✗ Miss</div></div>
+                    </div>
+                    <div class="puskesmas-row">
+                        <div class="status-dot oncall"></div>
+                        <div class="name">Puskesmas Alas</div>
+                        <div class="metric"><span class="tag tag-amber">📞 On Call</span></div>
+                        <div class="metric"><div class="val">8</div><div class="lbl">panggilan</div></div>
+                        <div class="metric"><div class="val" style="color:var(--accent-emerald)">7</div></div>
+                        <div class="metric"><div class="val" style="color:var(--accent-rose)">1</div></div>
+                    </div>
+                    <div class="puskesmas-row">
+                        <div class="status-dot online"></div>
+                        <div class="name">Puskesmas Alas Barat</div>
+                        <div class="metric"><span class="tag tag-green">🟢 Idle</span></div>
+                        <div class="metric"><div class="val">5</div><div class="lbl">panggilan</div></div>
+                        <div class="metric"><div class="val" style="color:var(--accent-emerald)">4</div></div>
+                        <div class="metric"><div class="val" style="color:var(--accent-rose)">1</div></div>
+                    </div>
+                    <div class="puskesmas-row">
+                        <div class="status-dot oncall"></div>
+                        <div class="name">Puskesmas Buer</div>
+                        <div class="metric"><span class="tag tag-amber">📞 On Call</span></div>
+                        <div class="metric"><div class="val">6</div><div class="lbl">panggilan</div></div>
+                        <div class="metric"><div class="val" style="color:var(--accent-emerald)">5</div></div>
+                        <div class="metric"><div class="val" style="color:var(--accent-rose)">1</div></div>
+                    </div>
+                    <div class="puskesmas-row">
+                        <div class="status-dot online"></div>
+                        <div class="name">Puskesmas Utan</div>
+                        <div class="metric"><span class="tag tag-green">🟢 Idle</span></div>
+                        <div class="metric"><div class="val">4</div><div class="lbl">panggilan</div></div>
+                        <div class="metric"><div class="val" style="color:var(--accent-emerald)">3</div></div>
+                        <div class="metric"><div class="val" style="color:var(--accent-rose)">1</div></div>
+                    </div>
+                    <div class="puskesmas-row">
+                        <div class="status-dot online"></div>
+                        <div class="name">Puskesmas Rhee</div>
+                        <div class="metric"><span class="tag tag-green">🟢 Idle</span></div>
+                        <div class="metric"><div class="val">3</div><div class="lbl">panggilan</div></div>
+                        <div class="metric"><div class="val" style="color:var(--accent-emerald)">3</div></div>
+                        <div class="metric"><div class="val" style="color:var(--accent-rose)">0</div></div>
+                    </div>
+                    <div class="puskesmas-row">
+                        <div class="status-dot idle"></div>
+                        <div class="name">Puskesmas Batulanteh</div>
+                        <div class="metric"><span class="tag tag-rose">⚫ Offline</span></div>
+                        <div class="metric"><div class="val">0</div><div class="lbl">panggilan</div></div>
+                        <div class="metric"><div class="val" style="color:var(--accent-emerald)">0</div></div>
+                        <div class="metric"><div class="val" style="color:var(--accent-rose)">0</div></div>
+                    </div>
+                    <div class="puskesmas-row">
+                        <div class="status-dot online"></div>
+                        <div class="name">Puskesmas Moyo Hilir</div>
+                        <div class="metric"><span class="tag tag-green">🟢 Idle</span></div>
+                        <div class="metric"><div class="val">7</div><div class="lbl">panggilan</div></div>
+                        <div class="metric"><div class="val" style="color:var(--accent-emerald)">6</div></div>
+                        <div class="metric"><div class="val" style="color:var(--accent-rose)">1</div></div>
+                    </div>
+                    <div class="puskesmas-row">
+                        <div class="status-dot online"></div>
+                        <div class="name">Puskesmas Moyo Utara</div>
+                        <div class="metric"><span class="tag tag-green">🟢 Idle</span></div>
+                        <div class="metric"><div class="val">6</div><div class="lbl">panggilan</div></div>
+                        <div class="metric"><div class="val" style="color:var(--accent-emerald)">4</div></div>
+                        <div class="metric"><div class="val" style="color:var(--accent-rose)">2</div></div>
+                    </div>
+                    <div class="puskesmas-row">
+                        <div class="status-dot online"></div>
+                        <div class="name">Puskesmas Lape</div>
+                        <div class="metric"><span class="tag tag-green">🟢 Idle</span></div>
+                        <div class="metric"><div class="val">5</div><div class="lbl">panggilan</div></div>
+                        <div class="metric"><div class="val" style="color:var(--accent-emerald)">4</div></div>
+                        <div class="metric"><div class="val" style="color:var(--accent-rose)">1</div></div>
+                    </div>
+                    <div class="puskesmas-row">
+                        <div class="status-dot online"></div>
+                        <div class="name">Puskesmas Lopok</div>
+                        <div class="metric"><span class="tag tag-green">🟢 Idle</span></div>
+                        <div class="metric"><div class="val">3</div><div class="lbl">panggilan</div></div>
+                        <div class="metric"><div class="val" style="color:var(--accent-emerald)">3</div></div>
+                        <div class="metric"><div class="val" style="color:var(--accent-rose)">0</div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- HOW IT WORKS -->
+        <div class="card">
+            <h3>⚙️ Cara Kerja Tracking Realtime</h3>
+
+            <div class="mermaid-wrapper">
+                <div class="mermaid">
+                    sequenceDiagram
+                        participant C as 📱 Caller
+                        participant G as 📡 GSM Gateway
+                        participant F as 🖥️ FreePBX/Asterisk
+                        participant A as ⚡ AMI Listener
+                        participant D as 📊 Dashboard
+
+                        C->>G: Telepon masuk
+                        G->>F: SIP INVITE
+                        F->>A: Event: Newchannel (RINGING)
+                        A->>D: WebSocket: "Puskesmas Alas: RINGING"
+                        Note over D: 🔔 Status berubah: RINGING
+
+                        F->>A: Event: Bridge (ANSWERED)
+                        A->>D: WebSocket: "Puskesmas Alas: ON CALL"
+                        Note over D: 📞 Status berubah: ON CALL
+
+                        C->>F: Hangup
+                        F->>A: Event: Hangup + CDR
+                        A->>D: WebSocket: "Puskesmas Alas: IDLE" + stats update
+                        Note over D: 🟢 Status: IDLE, total +1, answered +1
+                </div>
+            </div>
+        </div>
+
+        <!-- Data yang Bisa Di-Track -->
+        <div class="card">
+            <h3>📋 Data yang Bisa Di-Track Secara Realtime</h3>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Data</th>
+                            <th>Sumber</th>
+                            <th>Realtime?</th>
+                            <th>Keterangan</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Sedang ada telepon?</td>
+                            <td>AMI Event: <code>Bridge</code></td>
+                            <td><span class="tag tag-green">✅ Instant</span></td>
+                            <td>Event dikirim saat call dijawab</td>
+                        </tr>
+                        <tr>
+                            <td>Sedang berdering?</td>
+                            <td>AMI Event: <code>Newchannel</code></td>
+                            <td><span class="tag tag-green">✅ Instant</span></td>
+                            <td>Event dikirim saat telepon mulai ring</td>
+                        </tr>
+                        <tr>
+                            <td>Total panggilan hari ini</td>
+                            <td>CDR MySQL + AMI <code>Cdr</code></td>
+                            <td><span class="tag tag-green">✅ Instant</span></td>
+                            <td>Counter di-increment setiap call selesai</td>
+                        </tr>
+                        <tr>
+                            <td>Berapa yang dijawab</td>
+                            <td>CDR <code>disposition = ANSWERED</code></td>
+                            <td><span class="tag tag-green">✅ Instant</span></td>
+                            <td>Filter CDR berdasarkan disposition</td>
+                        </tr>
+                        <tr>
+                            <td>Berapa yang missed</td>
+                            <td>CDR <code>disposition = NO ANSWER</code></td>
+                            <td><span class="tag tag-green">✅ Instant</span></td>
+                            <td>Termasuk BUSY dan FAILED</td>
+                        </tr>
+                        <tr>
+                            <td>Durasi panggilan</td>
+                            <td>CDR <code>billsec</code></td>
+                            <td><span class="tag tag-green">✅ Instant</span></td>
+                            <td>Dalam detik, tersedia setelah hangup</td>
+                        </tr>
+                        <tr>
+                            <td>Extension online/offline</td>
+                            <td>AMI: <code>ExtensionStatus</code></td>
+                            <td><span class="tag tag-green">✅ Instant</span></td>
+                            <td>Deteksi apakah IP Phone connected</td>
+                        </tr>
+                        <tr>
+                            <td>Nomor penelepon</td>
+                            <td>AMI Event: <code>CallerIDNum</code></td>
+                            <td><span class="tag tag-green">✅ Instant</span></td>
+                            <td>Caller ID dari GSM</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Implementation Code -->
+        <div class="accordion">
+            <div class="accordion-item open">
+                <button class="accordion-trigger" onclick="toggleAccordion(this)">
+                    <span>🐍 Backend: Python AMI Listener + WebSocket Server</span>
+                    <span class="chevron">▼</span>
+                </button>
+                <div class="accordion-body">
+                    <div class="accordion-inner">
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-lang">Python — realtime_tracker.py</span>
+                                <button class="code-copy" onclick="copyCode(this)">Copy</button>
+                            </div>
+                            <pre><span class="keyword">import</span> asyncio, json
+<span class="keyword">from</span> panoramisk <span class="keyword">import</span> Manager
+<span class="keyword">from</span> websockets.server <span class="keyword">import</span> serve
+<span class="keyword">from</span> datetime <span class="keyword">import</span> datetime, date
+
+<span class="comment"># ═══════════════════════════════════════════════</span>
+<span class="comment"># KONFIGURASI: Mapping Extension → Puskesmas</span>
+<span class="comment"># ═══════════════════════════════════════════════</span>
+EXTENSION_MAP = {
+    <span class="string">'201'</span>: <span class="string">'Puskesmas Alas'</span>,
+    <span class="string">'202'</span>: <span class="string">'Puskesmas Alas Barat'</span>,
+    <span class="string">'203'</span>: <span class="string">'Puskesmas Buer'</span>,
+    <span class="string">'204'</span>: <span class="string">'Puskesmas Utan'</span>,
+    <span class="string">'205'</span>: <span class="string">'Puskesmas Rhee'</span>,
+    <span class="string">'206'</span>: <span class="string">'Puskesmas Batulanteh'</span>,
+    <span class="string">'207'</span>: <span class="string">'Puskesmas Moyo Hilir'</span>,
+    <span class="string">'208'</span>: <span class="string">'Puskesmas Moyo Utara'</span>,
+    <span class="string">'209'</span>: <span class="string">'Puskesmas Lape'</span>,
+    <span class="string">'210'</span>: <span class="string">'Puskesmas Lopok'</span>,
+}
+
+<span class="comment"># ═══════════════════════════════════════════════</span>
+<span class="comment"># STATE: Track realtime status per Puskesmas</span>
+<span class="comment"># ═══════════════════════════════════════════════</span>
+call_state = {}  <span class="comment"># { ext: 'idle' | 'ringing' | 'oncall' }</span>
+daily_stats = {}  <span class="comment"># { ext: { total: 0, answered: 0, missed: 0 } }</span>
+active_channels = {}  <span class="comment"># { channel: ext }</span>
+connected_clients = <span class="function">set</span>()  <span class="comment"># WebSocket clients</span>
+
+<span class="comment"># Inisialisasi state</span>
+<span class="keyword">for</span> ext <span class="keyword">in</span> EXTENSION_MAP:
+    call_state[ext] = <span class="string">'idle'</span>
+    daily_stats[ext] = {<span class="string">'total'</span>: <span class="number">0</span>, <span class="string">'answered'</span>: <span class="number">0</span>, <span class="string">'missed'</span>: <span class="number">0</span>}
+
+<span class="comment"># ═══════════════════════════════════════════════</span>
+<span class="comment"># BROADCAST: Kirim update ke semua dashboard</span>
+<span class="comment"># ═══════════════════════════════════════════════</span>
+<span class="keyword">async def</span> <span class="function">broadcast</span>(data):
+    <span class="string">"""Kirim data ke semua connected WebSocket clients"""</span>
+    msg = json.<span class="function">dumps</span>(data)
+    <span class="keyword">for</span> ws <span class="keyword">in</span> connected_clients.copy():
+        <span class="keyword">try</span>:
+            <span class="keyword">await</span> ws.<span class="function">send</span>(msg)
+        <span class="keyword">except</span>:
+            connected_clients.<span class="function">discard</span>(ws)
+
+<span class="keyword">def</span> <span class="function">get_full_state</span>():
+    <span class="string">"""Buat snapshot lengkap untuk dashboard"""</span>
+    puskesmas_data = []
+    <span class="keyword">for</span> ext, name <span class="keyword">in</span> EXTENSION_MAP.items():
+        puskesmas_data.append({
+            <span class="string">'ext'</span>: ext,
+            <span class="string">'name'</span>: name,
+            <span class="string">'status'</span>: call_state[ext],
+            <span class="string">'total'</span>: daily_stats[ext][<span class="string">'total'</span>],
+            <span class="string">'answered'</span>: daily_stats[ext][<span class="string">'answered'</span>],
+            <span class="string">'missed'</span>: daily_stats[ext][<span class="string">'missed'</span>],
+        })
+    <span class="keyword">return</span> {
+        <span class="string">'type'</span>: <span class="string">'full_state'</span>,
+        <span class="string">'timestamp'</span>: datetime.now().isoformat(),
+        <span class="string">'puskesmas'</span>: puskesmas_data,
+        <span class="string">'summary'</span>: {
+            <span class="string">'active_calls'</span>: <span class="function">sum</span>(<span class="number">1</span> <span class="keyword">for</span> s <span class="keyword">in</span> call_state.values() <span class="keyword">if</span> s == <span class="string">'oncall'</span>),
+            <span class="string">'total_today'</span>: <span class="function">sum</span>(d[<span class="string">'total'</span>] <span class="keyword">for</span> d <span class="keyword">in</span> daily_stats.values()),
+            <span class="string">'answered_today'</span>: <span class="function">sum</span>(d[<span class="string">'answered'</span>] <span class="keyword">for</span> d <span class="keyword">in</span> daily_stats.values()),
+            <span class="string">'missed_today'</span>: <span class="function">sum</span>(d[<span class="string">'missed'</span>] <span class="keyword">for</span> d <span class="keyword">in</span> daily_stats.values()),
+        }
+    }
+
+<span class="comment"># ═══════════════════════════════════════════════</span>
+<span class="comment"># AMI EVENT HANDLERS</span>
+<span class="comment"># ═══════════════════════════════════════════════</span>
+manager = Manager(host=<span class="string">'127.0.0.1'</span>, port=<span class="number">5038</span>,
+                  username=<span class="string">'api-user'</span>, secret=<span class="string">'rahasia123'</span>)
+
+<span class="keyword">@manager.register_event</span>(<span class="string">'Newchannel'</span>)
+<span class="keyword">async def</span> <span class="function">on_ringing</span>(mgr, msg):
+    <span class="string">"""Telepon mulai berdering di Puskesmas"""</span>
+    ext = msg.get(<span class="string">'Exten'</span>, <span class="string">''</span>)
+    <span class="keyword">if</span> ext <span class="keyword">in</span> EXTENSION_MAP:
+        call_state[ext] = <span class="string">'ringing'</span>
+        active_channels[msg.Channel] = ext
+        <span class="keyword">await</span> <span class="function">broadcast</span>({
+            <span class="string">'type'</span>: <span class="string">'status_change'</span>,
+            <span class="string">'ext'</span>: ext,
+            <span class="string">'name'</span>: EXTENSION_MAP[ext],
+            <span class="string">'status'</span>: <span class="string">'ringing'</span>,
+            <span class="string">'caller'</span>: msg.get(<span class="string">'CallerIDNum'</span>, <span class="string">'Unknown'</span>),
+            <span class="string">'timestamp'</span>: datetime.now().isoformat()
+        })
+
+<span class="keyword">@manager.register_event</span>(<span class="string">'Bridge'</span>)
+<span class="keyword">async def</span> <span class="function">on_answered</span>(mgr, msg):
+    <span class="string">"""Telepon diangkat — status jadi ON CALL"""</span>
+    <span class="keyword">for</span> ch <span class="keyword">in</span> [msg.get(<span class="string">'Channel1'</span>,<span class="string">''</span>), msg.get(<span class="string">'Channel2'</span>,<span class="string">''</span>)]:
+        ext = active_channels.get(ch)
+        <span class="keyword">if</span> ext:
+            call_state[ext] = <span class="string">'oncall'</span>
+            <span class="keyword">await</span> <span class="function">broadcast</span>({
+                <span class="string">'type'</span>: <span class="string">'status_change'</span>,
+                <span class="string">'ext'</span>: ext,
+                <span class="string">'name'</span>: EXTENSION_MAP[ext],
+                <span class="string">'status'</span>: <span class="string">'oncall'</span>,
+                <span class="string">'timestamp'</span>: datetime.now().isoformat()
+            })
+
+<span class="keyword">@manager.register_event</span>(<span class="string">'Hangup'</span>)
+<span class="keyword">async def</span> <span class="function">on_hangup</span>(mgr, msg):
+    <span class="string">"""Telepon selesai — update stats"""</span>
+    ext = active_channels.pop(msg.Channel, <span class="keyword">None</span>)
+    <span class="keyword">if</span> ext:
+        was_oncall = call_state[ext] == <span class="string">'oncall'</span>
+        call_state[ext] = <span class="string">'idle'</span>
+        daily_stats[ext][<span class="string">'total'</span>] += <span class="number">1</span>
+        <span class="keyword">if</span> was_oncall:
+            daily_stats[ext][<span class="string">'answered'</span>] += <span class="number">1</span>
+        <span class="keyword">else</span>:
+            daily_stats[ext][<span class="string">'missed'</span>] += <span class="number">1</span>
+
+        <span class="keyword">await</span> <span class="function">broadcast</span>(<span class="function">get_full_state</span>())
+
+<span class="comment"># ═══════════════════════════════════════════════</span>
+<span class="comment"># WEBSOCKET SERVER (untuk Dashboard)</span>
+<span class="comment"># ═══════════════════════════════════════════════</span>
+<span class="keyword">async def</span> <span class="function">ws_handler</span>(websocket):
+    <span class="string">"""Handle koneksi WebSocket dari dashboard"""</span>
+    connected_clients.<span class="function">add</span>(websocket)
+    <span class="keyword">try</span>:
+        <span class="comment"># Kirim state lengkap saat pertama connect</span>
+        <span class="keyword">await</span> websocket.<span class="function">send</span>(json.<span class="function">dumps</span>(<span class="function">get_full_state</span>()))
+        <span class="keyword">async for</span> _ <span class="keyword">in</span> websocket:
+            <span class="keyword">pass</span>  <span class="comment"># Keep alive</span>
+    <span class="keyword">finally</span>:
+        connected_clients.<span class="function">discard</span>(websocket)
+
+<span class="keyword">async def</span> <span class="function">main</span>():
+    <span class="keyword">await</span> manager.<span class="function">connect</span>()
+    <span class="function">print</span>(<span class="string">"🎧 AMI connected"</span>)
+
+    <span class="keyword">async with</span> <span class="function">serve</span>(ws_handler, <span class="string">"0.0.0.0"</span>, <span class="number">8765</span>):
+        <span class="function">print</span>(<span class="string">"📊 WebSocket server on ws://0.0.0.0:8765"</span>)
+        <span class="keyword">await</span> asyncio.<span class="function">Future</span>()  <span class="comment"># run forever</span>
+
+asyncio.<span class="function">run</span>(main())</pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="accordion-item">
+                <button class="accordion-trigger" onclick="toggleAccordion(this)">
+                    <span>🌐 Frontend: Dashboard HTML + WebSocket Client</span>
+                    <span class="chevron">▼</span>
+                </button>
+                <div class="accordion-body">
+                    <div class="accordion-inner">
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-lang">JavaScript — Dashboard WebSocket Client</span>
+                                <button class="code-copy" onclick="copyCode(this)">Copy</button>
+                            </div>
+                            <pre><span class="comment">// Connect ke WebSocket server</span>
+<span class="keyword">const</span> ws = <span class="keyword">new</span> <span class="function">WebSocket</span>(<span class="string">'ws://freepbx-server:8765'</span>);
+
+ws.<span class="function">onmessage</span> = (event) => {
+    <span class="keyword">const</span> data = JSON.<span class="function">parse</span>(event.data);
+
+    <span class="keyword">if</span> (data.type === <span class="string">'full_state'</span>) {
+        <span class="comment">// Update semua data dashboard</span>
+        <span class="function">updateSummary</span>(data.summary);
+        data.puskesmas.<span class="function">forEach</span>(p => <span class="function">updateRow</span>(p));
+    }
+
+    <span class="keyword">if</span> (data.type === <span class="string">'status_change'</span>) {
+        <span class="comment">// Update status satu puskesmas saja</span>
+        <span class="function">updateStatusDot</span>(data.ext, data.status);
+
+        <span class="keyword">if</span> (data.status === <span class="string">'ringing'</span>) {
+            <span class="comment">// Tampilkan notifikasi: "Puskesmas Alas: Incoming call from 08123xxx"</span>
+            <span class="function">showNotification</span>(<span class="string">`📞 ${data.name}: Incoming from ${data.caller}`</span>);
+            <span class="comment">// Play sound alert</span>
+            <span class="keyword">new</span> <span class="function">Audio</span>(<span class="string">'/sounds/ring.mp3'</span>).<span class="function">play</span>();
+        }
+    }
+};
+
+<span class="keyword">function</span> <span class="function">updateStatusDot</span>(ext, status) {
+    <span class="keyword">const</span> dot = document.<span class="function">querySelector</span>(<span class="string">`[data-ext="${ext}"] .status-dot`</span>);
+    dot.className = <span class="string">'status-dot '</span> + status;  <span class="comment">// idle | ringing | oncall</span>
+}
+
+<span class="keyword">function</span> <span class="function">updateSummary</span>(summary) {
+    document.<span class="function">getElementById</span>(<span class="string">'active-calls'</span>).textContent = summary.active_calls;
+    document.<span class="function">getElementById</span>(<span class="string">'total-today'</span>).textContent = summary.total_today;
+    document.<span class="function">getElementById</span>(<span class="string">'answered-today'</span>).textContent = summary.answered_today;
+    document.<span class="function">getElementById</span>(<span class="string">'missed-today'</span>).textContent = summary.missed_today;
+}</pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="accordion-item">
+                <button class="accordion-trigger" onclick="toggleAccordion(this)">
+                    <span>🗃️ SQL: Query CDR untuk Daily Stats</span>
+                    <span class="chevron">▼</span>
+                </button>
+                <div class="accordion-body">
+                    <div class="accordion-inner">
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-lang">SQL — Query statistik per Puskesmas hari ini</span>
+                                <button class="code-copy" onclick="copyCode(this)">Copy</button>
+                            </div>
+                            <pre><span class="comment">-- Statistik panggilan per extension (Puskesmas) hari ini</span>
+<span class="keyword">SELECT</span>
+    dst <span class="keyword">AS</span> extension,
+    <span class="function">COUNT</span>(*) <span class="keyword">AS</span> total_calls,
+    <span class="function">SUM</span>(<span class="keyword">CASE WHEN</span> disposition = <span class="string">'ANSWERED'</span> <span class="keyword">THEN</span> <span class="number">1</span> <span class="keyword">ELSE</span> <span class="number">0</span> <span class="keyword">END</span>) <span class="keyword">AS</span> answered,
+    <span class="function">SUM</span>(<span class="keyword">CASE WHEN</span> disposition = <span class="string">'NO ANSWER'</span> <span class="keyword">THEN</span> <span class="number">1</span> <span class="keyword">ELSE</span> <span class="number">0</span> <span class="keyword">END</span>) <span class="keyword">AS</span> missed,
+    <span class="function">SUM</span>(<span class="keyword">CASE WHEN</span> disposition = <span class="string">'BUSY'</span> <span class="keyword">THEN</span> <span class="number">1</span> <span class="keyword">ELSE</span> <span class="number">0</span> <span class="keyword">END</span>) <span class="keyword">AS</span> busy,
+    <span class="function">SUM</span>(<span class="keyword">CASE WHEN</span> disposition = <span class="string">'FAILED'</span> <span class="keyword">THEN</span> <span class="number">1</span> <span class="keyword">ELSE</span> <span class="number">0</span> <span class="keyword">END</span>) <span class="keyword">AS</span> failed,
+    <span class="function">ROUND</span>(<span class="function">AVG</span>(billsec), <span class="number">1</span>) <span class="keyword">AS</span> avg_duration_sec
+<span class="keyword">FROM</span> asteriskcdrdb.cdr
+<span class="keyword">WHERE</span> <span class="function">DATE</span>(calldate) = <span class="function">CURDATE</span>()
+    <span class="keyword">AND</span> dst <span class="keyword">IN</span> (<span class="string">'201'</span>,<span class="string">'202'</span>,<span class="string">'203'</span>,<span class="string">'204'</span>,<span class="string">'205'</span>,<span class="string">'206'</span>,<span class="string">'207'</span>,<span class="string">'208'</span>,<span class="string">'209'</span>,<span class="string">'210'</span>)
+<span class="keyword">GROUP BY</span> dst
+<span class="keyword">ORDER BY</span> total_calls <span class="keyword">DESC</span>;
+
+<span class="comment">-- Jika ingin data juga kirim ke API (bisa dari cron job):</span>
+<span class="comment">-- Jalankan script Python polling setiap 10 detik</span>
+<span class="comment">-- ATAU gunakan AMI listener (realtime tanpa polling)</span></pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================ -->
+    <!-- PART B: GSM NUMBER MAPPING -->
+    <!-- ============================================ -->
+    <section class="section" id="mapping">
+        <div class="section-header">
+            <div class="section-icon" style="background: var(--gradient-emerald);">📡</div>
+            <h2>
+                <small>Bagian B</small>
+                Mapping 1 Nomor GSM = 1 Puskesmas
+            </h2>
+        </div>
+
+        <div class="alert alert-tip">
+            <span class="alert-icon">✅</span>
+            <div class="alert-content">
+                <strong>Jawaban: BISA! Dan ini sangat mudah di FreePBX.</strong>
+                <p>Konsepnya adalah: setiap <strong>SIM card</strong> di GSM Gateway memiliki nomor unik (DID). FreePBX bisa membuat <strong>Inbound Route</strong> per DID, sehingga setiap nomor langsung di-route ke extension Puskesmas terkait — <strong>tanpa melalui operator</strong>.</p>
+            </div>
+        </div>
+
+        <!-- Visual Mapping -->
+        <div class="card">
+            <h3>🗺️ Peta Mapping: Nomor GSM → Puskesmas</h3>
+            <p style="margin-bottom: 16px; color: var(--text-secondary);">Setiap SIM card di slot GSM Gateway di-assign ke 1 Puskesmas. Panggilan langsung masuk ke IP Phone Puskesmas, <strong>tanpa lewat operator/IVR</strong>.</p>
+
+            <div class="mapping-grid">
+                <div class="mapping-item">
+                    <div class="mapping-sim">
+                        <div class="sim-icon">📱</div>
+                        <div class="sim-label">SIM 1</div>
+                    </div>
+                    <div class="mapping-arrow">→</div>
+                    <div class="mapping-dest">
+                        <div class="dest-name">🏥 Puskesmas Alas</div>
+                        <div class="dest-ext">Ext 201</div>
+                        <div class="dest-num">0817-620-xxxx</div>
+                    </div>
+                </div>
+                <div class="mapping-item">
+                    <div class="mapping-sim">
+                        <div class="sim-icon">📱</div>
+                        <div class="sim-label">SIM 2</div>
+                    </div>
+                    <div class="mapping-arrow">→</div>
+                    <div class="mapping-dest">
+                        <div class="dest-name">🏥 Puskesmas Alas Barat</div>
+                        <div class="dest-ext">Ext 202</div>
+                        <div class="dest-num">0817-620-xxxx</div>
+                    </div>
+                </div>
+                <div class="mapping-item">
+                    <div class="mapping-sim">
+                        <div class="sim-icon">📱</div>
+                        <div class="sim-label">SIM 3</div>
+                    </div>
+                    <div class="mapping-arrow">→</div>
+                    <div class="mapping-dest">
+                        <div class="dest-name">🏥 Puskesmas Buer</div>
+                        <div class="dest-ext">Ext 203</div>
+                        <div class="dest-num">0817-621-xxxx</div>
+                    </div>
+                </div>
+                <div class="mapping-item">
+                    <div class="mapping-sim">
+                        <div class="sim-icon">📱</div>
+                        <div class="sim-label">SIM 4</div>
+                    </div>
+                    <div class="mapping-arrow">→</div>
+                    <div class="mapping-dest">
+                        <div class="dest-name">🏥 Puskesmas Utan</div>
+                        <div class="dest-ext">Ext 204</div>
+                        <div class="dest-num">0817-621-xxxx</div>
+                    </div>
+                </div>
+                <div class="mapping-item">
+                    <div class="mapping-sim">
+                        <div class="sim-icon">📱</div>
+                        <div class="sim-label">SIM 5</div>
+                    </div>
+                    <div class="mapping-arrow">→</div>
+                    <div class="mapping-dest">
+                        <div class="dest-name">🏥 Puskesmas Rhee</div>
+                        <div class="dest-ext">Ext 205</div>
+                        <div class="dest-num">0817-622-xxxx</div>
+                    </div>
+                </div>
+                <div class="mapping-item">
+                    <div class="mapping-sim">
+                        <div class="sim-icon">📱</div>
+                        <div class="sim-label">SIM 6</div>
+                    </div>
+                    <div class="mapping-arrow">→</div>
+                    <div class="mapping-dest">
+                        <div class="dest-name">🏥 Puskesmas Batulanteh</div>
+                        <div class="dest-ext">Ext 206</div>
+                        <div class="dest-num">0817-622-xxxx</div>
+                    </div>
+                </div>
+                <div class="mapping-item">
+                    <div class="mapping-sim">
+                        <div class="sim-icon">📱</div>
+                        <div class="sim-label">SIM 7</div>
+                    </div>
+                    <div class="mapping-arrow">→</div>
+                    <div class="mapping-dest">
+                        <div class="dest-name">🏥 Puskesmas Moyo Hilir</div>
+                        <div class="dest-ext">Ext 207</div>
+                        <div class="dest-num">0817-623-xxxx</div>
+                    </div>
+                </div>
+                <div class="mapping-item">
+                    <div class="mapping-sim">
+                        <div class="sim-icon">📱</div>
+                        <div class="sim-label">SIM 8</div>
+                    </div>
+                    <div class="mapping-arrow">→</div>
+                    <div class="mapping-dest">
+                        <div class="dest-name">🏥 Puskesmas Moyo Utara</div>
+                        <div class="dest-ext">Ext 208</div>
+                        <div class="dest-num">0817-623-xxxx</div>
+                    </div>
+                </div>
+                <div class="mapping-item">
+                    <div class="mapping-sim">
+                        <div class="sim-icon">📱</div>
+                        <div class="sim-label">SIM 9</div>
+                    </div>
+                    <div class="mapping-arrow">→</div>
+                    <div class="mapping-dest">
+                        <div class="dest-name">🏥 Puskesmas Lape</div>
+                        <div class="dest-ext">Ext 209</div>
+                        <div class="dest-num">0817-624-xxxx</div>
+                    </div>
+                </div>
+                <div class="mapping-item">
+                    <div class="mapping-sim">
+                        <div class="sim-icon">📱</div>
+                        <div class="sim-label">SIM 10</div>
+                    </div>
+                    <div class="mapping-arrow">→</div>
+                    <div class="mapping-dest">
+                        <div class="dest-name">🏥 Puskesmas Lopok</div>
+                        <div class="dest-ext">Ext 210</div>
+                        <div class="dest-num">0817-624-xxxx</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="alert alert-info" style="margin-top: 16px;">
+                <span class="alert-icon">💡</span>
+                <div class="alert-content">
+                    <strong>SIM 11-16 bisa dipakai untuk?</strong>
+                    <p>GSM Gateway 16 port masih ada 6 slot SIM sisa. Bisa dipakai untuk: <strong>2 nomor Call Center utama</strong>, <strong>2 nomor cadangan/failover</strong>, dan <strong>2 nomor outbound</strong> (untuk callback ke masyarakat).</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Alur Diagram -->
+        <div class="card">
+            <h3>📊 Alur Panggilan: Langsung ke Puskesmas → Divert jika Tidak Angkat</h3>
+            <div class="mermaid-wrapper">
+                <div class="mermaid">
+                    flowchart TD
+                        A["📱 Masyarakat telepon\n0817-620-xxxx\n(Nomor Puskesmas Alas)"] --> B["📡 GSM Gateway\nSIM Slot 1 menerima"]
+                        B --> C["🖥️ FreePBX\nInbound Route:\nDID 0817620xxxx"]
+                        C --> D["📞 LANGSUNG ring\nke Ext 201\n(Puskesmas Alas)"]
+                        D --> E{"Diangkat dalam\n20 detik?"}
+                        E -->|"✅ Ya"| F["Terhubung langsung\nke Petugas Puskesmas"]
+                        E -->|"❌ Tidak"| G["↩️ Auto-Divert\nke Queue 700\n(Call Center)"]
+                        G --> H["👩‍💼 Operator CC\nExt 101 / 102"]
+                        H --> I{"Diangkat?"}
+                        I -->|"✅ Ya"| J["Operator handle\npanggilan"]
+                        I -->|"❌ Tidak"| K["📝 Voicemail\n+ SMS Notif"]
+
+                        style A fill:#1e3a5f,stroke:#3b82f6,color:#fff
+                        style B fill:#1e3a5f,stroke:#3b82f6,color:#fff
+                        style C fill:#312e81,stroke:#818cf8,color:#fff
+                        style D fill:#065f46,stroke:#34d399,color:#fff
+                        style E fill:#713f12,stroke:#eab308,color:#fff
+                        style F fill:#14532d,stroke:#22c55e,color:#fff
+                        style G fill:#7f1d1d,stroke:#ef4444,color:#fff
+                        style H fill:#312e81,stroke:#818cf8,color:#fff
+                        style I fill:#713f12,stroke:#eab308,color:#fff
+                        style J fill:#14532d,stroke:#22c55e,color:#fff
+                        style K fill:#7f1d1d,stroke:#ef4444,color:#fff
+                </div>
+            </div>
+            <p style="text-align: center; color: var(--text-muted); font-size: 0.85rem; margin-top: 8px;">
+                ☝️ Perhatikan: <strong>TIDAK ADA IVR / OPERATOR</strong> di jalur ini. Langsung ring ke Puskesmas!
+            </p>
+        </div>
+
+        <!-- Step by Step Config -->
+        <div class="card">
+            <h3>🛠️ Konfigurasi Step-by-Step di FreePBX</h3>
+
+            <h4>Step 1: Konfigurasi GSM Gateway — Identifikasi DID per SIM</h4>
+            <p style="color: var(--text-secondary); margin-bottom: 12px;">Kunci mapping adalah membuat GSM Gateway mengirimkan <strong>DID (nomor tujuan)</strong> yang berbeda untuk setiap SIM card. Ada 2 cara:</p>
+
+            <div class="accordion">
+                <div class="accordion-item open">
+                    <button class="accordion-trigger" onclick="toggleAccordion(this)">
+                        <span>📡 Cara A: GSM Gateway Multi-Trunk (Direkomendasikan ⭐)</span>
+                        <span class="chevron">▼</span>
+                    </button>
+                    <div class="accordion-body">
+                        <div class="accordion-inner">
+                            <p style="color: var(--text-secondary); margin-bottom: 12px;">Buat <strong>1 SIP Trunk per SIM card</strong> di GSM Gateway. Setiap trunk punya port SIP berbeda atau register name berbeda. Ini cara paling bersih.</p>
+                            <div class="code-block">
+                                <div class="code-header">
+                                    <span class="code-lang">GSM Gateway Config (Dinstar/GoIP)</span>
+                                    <button class="code-copy" onclick="copyCode(this)">Copy</button>
+                                </div>
+                                <pre><span class="comment"># Di Web Admin GSM Gateway:</span>
+<span class="comment"># Buat 10 SIP Account (1 per SIM card):</span>
+
+<span class="keyword">SIM Slot 1:</span>
+  <span class="variable">SIP Server</span>     = <span class="number">192.168.1.100</span> <span class="comment">(FreePBX IP)</span>
+  <span class="variable">SIP Port</span>       = <span class="number">5060</span>
+  <span class="variable">SIP User ID</span>    = <span class="string">gsm-sim01</span>
+  <span class="variable">Authenticate ID</span>= <span class="string">gsm-sim01</span>
+  <span class="variable">Password</span>       = <span class="string">secret-sim01</span>
+  <span class="variable">Phone Number</span>   = <span class="string">0817620xxxx</span>  <span class="comment">← nomor SIM ini</span>
+
+<span class="keyword">SIM Slot 2:</span>
+  <span class="variable">SIP User ID</span>    = <span class="string">gsm-sim02</span>
+  <span class="variable">Phone Number</span>   = <span class="string">0817620yyyy</span>
+
+<span class="keyword">SIM Slot 3:</span>
+  <span class="variable">SIP User ID</span>    = <span class="string">gsm-sim03</span>
+  <span class="variable">Phone Number</span>   = <span class="string">0817621xxxx</span>
+
+<span class="comment">... (ulangi untuk 10 SIM)</span></pre>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item">
+                    <button class="accordion-trigger" onclick="toggleAccordion(this)">
+                        <span>📡 Cara B: Single Trunk + DID Matching (Alternatif)</span>
+                        <span class="chevron">▼</span>
+                    </button>
+                    <div class="accordion-body">
+                        <div class="accordion-inner">
+                            <p style="color: var(--text-secondary); margin-bottom: 12px;">Gunakan 1 SIP Trunk saja, tapi GSM Gateway mengirimkan nomor SIM yang dipanggil sebagai <code>DID</code> dalam header SIP. Tidak semua GSM Gateway support ini.</p>
+                            <div class="code-block">
+                                <div class="code-header">
+                                    <span class="code-lang">GSM Gateway — SIP Header Config</span>
+                                    <button class="code-copy" onclick="copyCode(this)">Copy</button>
+                                </div>
+                                <pre><span class="comment"># Pastikan GSM Gateway mengirim "To" header</span>
+<span class="comment"># yang berisi nomor SIM yang ditelepon:</span>
+<span class="comment"># SIP INVITE sip:0817620xxxx@192.168.1.100</span>
+<span class="comment">#</span>
+<span class="comment"># FreePBX akan membaca "0817620xxxx" sebagai DID</span>
+<span class="comment"># dan match ke Inbound Route yang sesuai.</span>
+
+<span class="keyword">Setting di GSM Gateway:</span>
+  <span class="variable">Call To Number</span> = <span class="string">SIM Card Number</span> <span class="comment">(bukan trunk number)</span>
+  <span class="variable">DID Mode</span>       = <span class="string">From Called Number</span></pre>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <h4>Step 2: Buat SIP Trunk di FreePBX (1 per SIM)</h4>
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">FreePBX GUI — Connectivity > Trunks</span>
+                    <button class="code-copy" onclick="copyCode(this)">Copy</button>
+                </div>
+                <pre><span class="comment"># Buat 10 SIP Trunk (atau 1 trunk jika pakai Cara B)</span>
+
+<span class="comment"># === Trunk untuk SIM 1 (Puskesmas Alas) ===</span>
+<span class="keyword">Trunk Name:</span>  <span class="string">GSM-SIM01-Alas</span>
+<span class="keyword">Peer Details:</span>
+  <span class="variable">type</span>     = <span class="string">friend</span>
+  <span class="variable">host</span>     = <span class="string">dynamic</span>
+  <span class="variable">secret</span>   = <span class="string">secret-sim01</span>
+  <span class="variable">context</span>  = <span class="string">from-trunk</span>
+  <span class="variable">dtmfmode</span> = <span class="string">rfc2833</span>
+  <span class="variable">disallow</span> = <span class="string">all</span>
+  <span class="variable">allow</span>    = <span class="string">alaw,ulaw</span>
+
+<span class="comment"># === Trunk untuk SIM 2 (Puskesmas Alas Barat) ===</span>
+<span class="keyword">Trunk Name:</span>  <span class="string">GSM-SIM02-AlasBarat</span>
+  ... <span class="comment">(sama, ganti secret)</span>
+
+<span class="comment"># ... ulangi untuk 10 SIM</span></pre>
+            </div>
+
+            <h4>Step 3: Buat Inbound Route — 1 Route per Nomor GSM</h4>
+            <div class="alert alert-warning">
+                <span class="alert-icon">⭐</span>
+                <div class="alert-content">
+                    <strong>Ini adalah bagian KUNCI dari mapping!</strong>
+                    <p>Setiap nomor GSM mendapat Inbound Route sendiri yang langsung mengarah ke extension Puskesmas — <strong>TANPA melalui IVR/operator</strong>.</p>
+                </div>
+            </div>
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">FreePBX GUI — Connectivity > Inbound Routes</span>
+                    <button class="code-copy" onclick="copyCode(this)">Copy</button>
+                </div>
+                <pre><span class="comment"># ═══════════════════════════════════════════════</span>
+<span class="comment"># INBOUND ROUTE 1: Nomor Puskesmas Alas</span>
+<span class="comment"># ═══════════════════════════════════════════════</span>
+<span class="keyword">Description:</span>  <span class="string">Direct-Puskesmas-Alas</span>
+<span class="keyword">DID Number:</span>   <span class="string">0817620xxxx</span>          <span class="comment">← nomor SIM 1</span>
+<span class="keyword">Trunk:</span>        <span class="string">GSM-SIM01-Alas</span>       <span class="comment">← trunk SIM 1 (opsional filter)</span>
+<span class="keyword">Destination:</span>  <span class="function">Extensions > 201</span>     <span class="comment">← LANGSUNG ke Puskesmas Alas!</span>
+
+<span class="comment"># ═══════════════════════════════════════════════</span>
+<span class="comment"># INBOUND ROUTE 2: Nomor Puskesmas Alas Barat</span>
+<span class="comment"># ═══════════════════════════════════════════════</span>
+<span class="keyword">Description:</span>  <span class="string">Direct-Puskesmas-AlasBarat</span>
+<span class="keyword">DID Number:</span>   <span class="string">0817620yyyy</span>          <span class="comment">← nomor SIM 2</span>
+<span class="keyword">Destination:</span>  <span class="function">Extensions > 202</span>     <span class="comment">← LANGSUNG ke Puskesmas Alas Barat!</span>
+
+<span class="comment"># ═══════════════════════════════════════════════</span>
+<span class="comment"># INBOUND ROUTE 3: Nomor Puskesmas Buer</span>
+<span class="comment"># ═══════════════════════════════════════════════</span>
+<span class="keyword">Description:</span>  <span class="string">Direct-Puskesmas-Buer</span>
+<span class="keyword">DID Number:</span>   <span class="string">0817621xxxx</span>          <span class="comment">← nomor SIM 3</span>
+<span class="keyword">Destination:</span>  <span class="function">Extensions > 203</span>     <span class="comment">← LANGSUNG ke Puskesmas Buer!</span>
+
+<span class="comment"># ... ulangi untuk semua 10 Puskesmas</span>
+
+<span class="comment"># ═══════════════════════════════════════════════</span>
+<span class="comment"># CATCH-ALL ROUTE (opsional): Nomor yang tidak di-mapping</span>
+<span class="comment"># ═══════════════════════════════════════════════</span>
+<span class="keyword">Description:</span>  <span class="string">Default-to-CallCenter</span>
+<span class="keyword">DID Number:</span>   <span class="string">(kosong — catch all)</span>
+<span class="keyword">Destination:</span>  <span class="function">Ring Group > 600</span>     <span class="comment">← ke Call Center</span></pre>
+            </div>
+
+            <h4>Step 4: Setup Follow-Me — Auto Divert ke Call Center</h4>
+            <p style="color: var(--text-secondary); margin-bottom: 12px;">Ini konfigurasi agar jika Puskesmas <strong>tidak angkat dalam 20 detik</strong>, panggilan otomatis dilempar ke Call Center:</p>
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">FreePBX GUI — Applications > Follow Me</span>
+                    <button class="code-copy" onclick="copyCode(this)">Copy</button>
+                </div>
+                <pre><span class="comment"># Lakukan ini untuk SETIAP extension Puskesmas (201-210):</span>
+
+<span class="comment"># ═══ Extension 201 (Puskesmas Alas) ═══</span>
+<span class="keyword">Enable Follow Me:</span>   <span class="string">Yes</span>
+<span class="keyword">Follow-Me List:</span>     <span class="number">201</span>
+<span class="keyword">Ring Time:</span>          <span class="number">20</span>   <span class="comment">← Ring 20 detik di Puskesmas</span>
+<span class="keyword">Destination if no answer:</span>
+  → <span class="function">Queue > 700 (Emergency-Queue)</span>  <span class="comment">← Divert ke Call Center!</span>
+<span class="keyword">Confirm Calls:</span>      <span class="string">No</span>
+<span class="keyword">Remote Announce:</span>    <span class="string">None</span>
+
+<span class="comment"># ═══ Extension 202 (Puskesmas Alas Barat) ═══</span>
+<span class="keyword">Enable Follow Me:</span>   <span class="string">Yes</span>
+<span class="keyword">Follow-Me List:</span>     <span class="number">202</span>
+<span class="keyword">Ring Time:</span>          <span class="number">20</span>
+<span class="keyword">Destination if no answer:</span>
+  → <span class="function">Queue > 700 (Emergency-Queue)</span>
+
+<span class="comment"># ... ulangi untuk semua 10 Puskesmas</span>
+
+<span class="comment"># ═══ Queue 700 Config ═══</span>
+<span class="keyword">Queue Number:</span>       <span class="number">700</span>
+<span class="keyword">Queue Name:</span>         <span class="string">Emergency-Queue</span>
+<span class="keyword">Static Agents:</span>      <span class="number">101</span>, <span class="number">102</span>  <span class="comment">← Operator Call Center</span>
+<span class="keyword">Ring Strategy:</span>      <span class="string">ringall</span>
+<span class="keyword">Max Wait Time:</span>      <span class="number">60</span>
+<span class="keyword">Join Announcement:</span>  <span class="string">"Panggilan Anda dialihkan ke operator..."</span>
+<span class="keyword">Fail Destination:</span>   <span class="string">Voicemail 100</span></pre>
+            </div>
+        </div>
+
+        <!-- Summary Diagram -->
+        <div class="card">
+            <h3>📐 Ringkasan Arsitektur Lengkap</h3>
+            <div class="mermaid-wrapper">
+                <div class="mermaid">
+                    flowchart LR
+                        subgraph GSM["📡 GSM Gateway (16 Port)"]
+                            S1["SIM 1\n0817620xxxx"]
+                            S2["SIM 2\n0817620yyyy"]
+                            S3["SIM 3-10\n..."]
+                            S11["SIM 11-12\nNomor CC"]
+                        end
+
+                        subgraph PBX["🖥️ FreePBX Inbound Routes"]
+                            R1["Route: DID xxxx\n→ Ext 201"]
+                            R2["Route: DID yyyy\n→ Ext 202"]
+                            R3["Route: DID ...\n→ Ext 203-210"]
+                            RC["Route: CC Numbers\n→ Ring Group 600"]
+                        end
+
+                        subgraph PKM["🏥 Puskesmas (via VPN)"]
+                            P1["📞 Ext 201\nPuskesmas Alas"]
+                            P2["📞 Ext 202\nPuskesmas Alas Barat"]
+                            P3["📞 Ext 203-210\nPuskesmas 3-10"]
+                        end
+
+                        subgraph CC["👩‍💼 Call Center"]
+                            Q["Queue 700\nEmergency"]
+                            O1["📞 Ext 101\nOperator 1"]
+                            O2["📞 Ext 102\nOperator 2"]
+                        end
+
+                        S1 -->|"SIP Trunk"| R1
+                        S2 -->|"SIP Trunk"| R2
+                        S3 -->|"SIP Trunk"| R3
+                        S11 -->|"SIP Trunk"| RC
+
+                        R1 -->|"Direct"| P1
+                        R2 -->|"Direct"| P2
+                        R3 -->|"Direct"| P3
+                        RC -->|"Direct"| Q
+
+                        P1 -.->|"No Answer\n20s"| Q
+                        P2 -.->|"No Answer\n20s"| Q
+                        P3 -.->|"No Answer\n20s"| Q
+                        Q --> O1
+                        Q --> O2
+
+                        style S1 fill:#1e3a5f,stroke:#3b82f6,color:#fff
+                        style S2 fill:#1e3a5f,stroke:#3b82f6,color:#fff
+                        style S3 fill:#1e3a5f,stroke:#3b82f6,color:#fff
+                        style S11 fill:#1e3a5f,stroke:#3b82f6,color:#fff
+                        style R1 fill:#312e81,stroke:#818cf8,color:#fff
+                        style R2 fill:#312e81,stroke:#818cf8,color:#fff
+                        style R3 fill:#312e81,stroke:#818cf8,color:#fff
+                        style RC fill:#312e81,stroke:#818cf8,color:#fff
+                        style P1 fill:#065f46,stroke:#34d399,color:#fff
+                        style P2 fill:#065f46,stroke:#34d399,color:#fff
+                        style P3 fill:#065f46,stroke:#34d399,color:#fff
+                        style Q fill:#713f12,stroke:#eab308,color:#fff
+                        style O1 fill:#14532d,stroke:#22c55e,color:#fff
+                        style O2 fill:#14532d,stroke:#22c55e,color:#fff
+                </div>
+            </div>
+        </div>
+
+        <!-- Key Takeaways -->
+        <div class="card">
+            <h3>🎯 Rangkuman Kunci</h3>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Pertanyaan</th>
+                            <th>Jawaban</th>
+                            <th>Cara</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>1 nomor GSM = 1 Puskesmas?</td>
+                            <td><span class="tag tag-green">✅ Bisa</span></td>
+                            <td>Inbound Route per DID → Extension Puskesmas</td>
+                        </tr>
+                        <tr>
+                            <td>Tanpa melalui operator/IVR?</td>
+                            <td><span class="tag tag-green">✅ Bisa</span></td>
+                            <td>Destination langsung ke Extension, bukan IVR</td>
+                        </tr>
+                        <tr>
+                            <td>Auto divert jika tidak angkat?</td>
+                            <td><span class="tag tag-green">✅ Bisa</span></td>
+                            <td>Follow-Me → Queue 700 (Call Center)</td>
+                        </tr>
+                        <tr>
+                            <td>Track status panggilan realtime?</td>
+                            <td><span class="tag tag-green">✅ Bisa</span></td>
+                            <td>AMI Events → WebSocket → Dashboard</td>
+                        </tr>
+                        <tr>
+                            <td>Statistik harian (answered/missed)?</td>
+                            <td><span class="tag tag-green">✅ Bisa</span></td>
+                            <td>CDR MySQL + AMI Listener counter</td>
+                        </tr>
+                        <tr>
+                            <td>Data realtime ke server API?</td>
+                            <td><span class="tag tag-green">✅ Bisa</span></td>
+                            <td>AMI event-driven (instant, 0 delay)</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <p>📄 Dokumen Teknis Lanjutan — Realtime Tracking & GSM Mapping</p>
+        <p style="margin-top: 4px;">Generated: 18 September 2026 • Call Center Darurat KSB</p>
+    </footer>
+
+</div>
+
+<script>
+    mermaid.initialize({
+        startOnLoad: true, theme: 'dark',
+        themeVariables: {
+            primaryColor: '#312e81', primaryTextColor: '#f1f5f9',
+            primaryBorderColor: '#818cf8', lineColor: '#64748b',
+            fontFamily: 'Inter, sans-serif', fontSize: '12px'
+        },
+        flowchart: { htmlLabels: true, curve: 'basis', padding: 16 },
+        sequence: { actorMargin: 50, messageFontSize: 12 }
+    });
+
+    function toggleAccordion(btn) { btn.parentElement.classList.toggle('open'); }
+
+    function copyCode(btn) {
+        const pre = btn.closest('.code-block').querySelector('pre');
+        navigator.clipboard.writeText(pre.innerText).then(() => {
+            btn.textContent = 'Copied!';
+            btn.style.color = '#34d399'; btn.style.borderColor = '#34d399';
+            setTimeout(() => { btn.textContent = 'Copy'; btn.style.color = ''; btn.style.borderColor = ''; }, 2000);
+        });
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) { entry.target.style.opacity = '1'; entry.target.style.transform = 'translateY(0)'; }
+        });
+    }, { threshold: 0.1 });
+    document.querySelectorAll('.section, .card, .mapping-item').forEach(el => {
+        el.style.opacity = '0'; el.style.transform = 'translateY(20px)';
+        el.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+        observer.observe(el);
+    });
+</script>
+
+</body>
+</html>

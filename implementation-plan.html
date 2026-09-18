@@ -1,0 +1,2040 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Implementasi Call Center Darurat - Kabupaten KSB</title>
+    <meta name="description" content="Rencana implementasi sistem call center darurat kabupaten menggunakan FreePBX/Asterisk dengan GSM Gateway, VPN WireGuard, dan integrasi API realtime.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <style>
+        *, *::before, *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0a0e1a;
+            --bg-secondary: #111827;
+            --bg-card: rgba(17, 24, 39, 0.7);
+            --bg-card-hover: rgba(30, 41, 59, 0.8);
+            --bg-code: #1a1f35;
+            --border-color: rgba(99, 102, 241, 0.15);
+            --border-glow: rgba(99, 102, 241, 0.4);
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent-indigo: #818cf8;
+            --accent-violet: #a78bfa;
+            --accent-cyan: #22d3ee;
+            --accent-emerald: #34d399;
+            --accent-amber: #fbbf24;
+            --accent-rose: #fb7185;
+            --accent-orange: #fb923c;
+            --gradient-primary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --gradient-cyan: linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%);
+            --gradient-emerald: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            --gradient-amber: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            --gradient-rose: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%);
+            --shadow-lg: 0 20px 60px rgba(0, 0, 0, 0.4);
+            --shadow-glow: 0 0 30px rgba(99, 102, 241, 0.15);
+            --radius: 16px;
+            --radius-sm: 10px;
+            --radius-xs: 6px;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.7;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Animated background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: 
+                radial-gradient(ellipse 600px 400px at 20% 20%, rgba(99, 102, 241, 0.08), transparent),
+                radial-gradient(ellipse 500px 500px at 80% 60%, rgba(139, 92, 246, 0.06), transparent),
+                radial-gradient(ellipse 400px 300px at 50% 90%, rgba(6, 182, 212, 0.05), transparent);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg-primary); }
+        ::-webkit-scrollbar-thumb { background: rgba(99, 102, 241, 0.3); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(99, 102, 241, 0.5); }
+
+        /* Layout */
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 0 24px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Hero */
+        .hero {
+            padding: 80px 0 60px;
+            text-align: center;
+            position: relative;
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 20px;
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px solid rgba(99, 102, 241, 0.25);
+            border-radius: 100px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--accent-indigo);
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            margin-bottom: 24px;
+            animation: fadeInDown 0.6s ease;
+        }
+
+        .hero-badge .dot {
+            width: 8px; height: 8px;
+            background: var(--accent-emerald);
+            border-radius: 50%;
+            animation: pulse-dot 2s ease-in-out infinite;
+        }
+
+        .hero h1 {
+            font-size: clamp(2.2rem, 5vw, 3.5rem);
+            font-weight: 900;
+            line-height: 1.15;
+            margin-bottom: 16px;
+            background: linear-gradient(135deg, #f1f5f9 0%, #818cf8 50%, #22d3ee 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: fadeInDown 0.6s ease 0.1s both;
+        }
+
+        .hero p {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            max-width: 700px;
+            margin: 0 auto 40px;
+            animation: fadeInDown 0.6s ease 0.2s both;
+        }
+
+        /* TOC */
+        .toc {
+            background: var(--bg-card);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 32px;
+            margin-bottom: 48px;
+            animation: fadeInUp 0.6s ease 0.3s both;
+        }
+
+        .toc h3 {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-muted);
+            margin-bottom: 16px;
+        }
+
+        .toc-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 8px;
+        }
+
+        .toc a {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 16px;
+            border-radius: var(--radius-sm);
+            text-decoration: none;
+            color: var(--text-secondary);
+            font-size: 0.92rem;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+
+        .toc a:hover {
+            background: rgba(99, 102, 241, 0.1);
+            color: var(--accent-indigo);
+            transform: translateX(4px);
+        }
+
+        .toc a .num {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px; height: 28px;
+            background: var(--gradient-primary);
+            border-radius: 8px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: white;
+            flex-shrink: 0;
+        }
+
+        /* Sections */
+        .section {
+            margin-bottom: 48px;
+            animation: fadeInUp 0.5s ease both;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 28px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .section-icon {
+            width: 48px; height: 48px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            flex-shrink: 0;
+        }
+
+        .section-header h2 {
+            font-size: 1.6rem;
+            font-weight: 800;
+            line-height: 1.3;
+        }
+
+        .section-header h2 small {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-bottom: 2px;
+        }
+
+        /* Cards */
+        .card {
+            background: var(--bg-card);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 28px;
+            margin-bottom: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            border-color: var(--border-glow);
+            box-shadow: var(--shadow-glow);
+        }
+
+        .card h3 {
+            font-size: 1.15rem;
+            font-weight: 700;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card h4 {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--accent-violet);
+            margin: 20px 0 10px;
+        }
+
+        .card p, .card li {
+            color: var(--text-secondary);
+            font-size: 0.93rem;
+        }
+
+        .card ul, .card ol {
+            padding-left: 20px;
+            margin: 8px 0;
+        }
+
+        .card li {
+            margin-bottom: 6px;
+        }
+
+        /* Comparison Table */
+        .table-wrapper {
+            overflow-x: auto;
+            border-radius: var(--radius-sm);
+            margin: 16px 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+
+        thead {
+            position: sticky;
+            top: 0;
+        }
+
+        th {
+            background: rgba(99, 102, 241, 0.15);
+            color: var(--accent-indigo);
+            font-weight: 700;
+            text-align: left;
+            padding: 12px 16px;
+            white-space: nowrap;
+            border-bottom: 2px solid rgba(99, 102, 241, 0.2);
+        }
+
+        th:first-child { border-radius: var(--radius-xs) 0 0 0; }
+        th:last-child { border-radius: 0 var(--radius-xs) 0 0; }
+
+        td {
+            padding: 10px 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+            color: var(--text-secondary);
+        }
+
+        tr:hover td {
+            background: rgba(99, 102, 241, 0.04);
+        }
+
+        td:first-child {
+            font-weight: 600;
+            color: var(--text-primary);
+            white-space: nowrap;
+        }
+
+        .highlight-col {
+            background: rgba(99, 102, 241, 0.06) !important;
+            color: var(--text-primary) !important;
+        }
+
+        /* Tags / Badges */
+        .tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 10px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .tag-green { background: rgba(52, 211, 153, 0.12); color: var(--accent-emerald); }
+        .tag-amber { background: rgba(251, 191, 36, 0.12); color: var(--accent-amber); }
+        .tag-rose { background: rgba(251, 113, 133, 0.12); color: var(--accent-rose); }
+        .tag-cyan { background: rgba(34, 211, 238, 0.12); color: var(--accent-cyan); }
+        .tag-indigo { background: rgba(129, 140, 248, 0.12); color: var(--accent-indigo); }
+
+        .star { color: var(--accent-amber); }
+
+        /* Code Blocks */
+        .code-block {
+            position: relative;
+            margin: 14px 0;
+            border-radius: var(--radius-sm);
+            overflow: hidden;
+            border: 1px solid rgba(99, 102, 241, 0.1);
+        }
+
+        .code-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 16px;
+            background: rgba(99, 102, 241, 0.08);
+            border-bottom: 1px solid rgba(99, 102, 241, 0.1);
+        }
+
+        .code-lang {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--accent-indigo);
+        }
+
+        .code-copy {
+            background: none;
+            border: 1px solid rgba(255,255,255,0.1);
+            color: var(--text-muted);
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.72rem;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+            transition: all 0.2s;
+        }
+
+        .code-copy:hover {
+            border-color: var(--accent-indigo);
+            color: var(--accent-indigo);
+        }
+
+        pre {
+            background: var(--bg-code);
+            padding: 18px 20px;
+            overflow-x: auto;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.82rem;
+            line-height: 1.7;
+            color: #cbd5e1;
+        }
+
+        pre .comment { color: #4a5568; font-style: italic; }
+        pre .keyword { color: var(--accent-violet); }
+        pre .string { color: var(--accent-emerald); }
+        pre .function { color: var(--accent-cyan); }
+        pre .variable { color: var(--accent-amber); }
+        pre .number { color: var(--accent-orange); }
+
+        /* Alert Boxes */
+        .alert {
+            display: flex;
+            gap: 14px;
+            padding: 16px 20px;
+            border-radius: var(--radius-sm);
+            margin: 16px 0;
+            border-left: 4px solid;
+        }
+
+        .alert-icon {
+            font-size: 1.2rem;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        .alert-content { flex: 1; }
+        .alert-content strong {
+            display: block;
+            margin-bottom: 4px;
+            font-size: 0.85rem;
+        }
+        .alert-content p {
+            font-size: 0.88rem;
+            line-height: 1.6;
+        }
+
+        .alert-tip {
+            background: rgba(52, 211, 153, 0.06);
+            border-color: var(--accent-emerald);
+        }
+        .alert-tip strong { color: var(--accent-emerald); }
+
+        .alert-info {
+            background: rgba(34, 211, 238, 0.06);
+            border-color: var(--accent-cyan);
+        }
+        .alert-info strong { color: var(--accent-cyan); }
+
+        .alert-warning {
+            background: rgba(251, 191, 36, 0.06);
+            border-color: var(--accent-amber);
+        }
+        .alert-warning strong { color: var(--accent-amber); }
+
+        .alert-danger {
+            background: rgba(251, 113, 133, 0.06);
+            border-color: var(--accent-rose);
+        }
+        .alert-danger strong { color: var(--accent-rose); }
+
+        /* Accordion */
+        .accordion {
+            margin: 16px 0;
+        }
+
+        .accordion-item {
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            margin-bottom: 8px;
+            overflow: hidden;
+            transition: border-color 0.3s;
+        }
+
+        .accordion-item:hover {
+            border-color: var(--border-glow);
+        }
+
+        .accordion-trigger {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 14px 20px;
+            background: rgba(17, 24, 39, 0.5);
+            border: none;
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+            font-size: 0.92rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.2s;
+        }
+
+        .accordion-trigger:hover {
+            background: rgba(99, 102, 241, 0.06);
+        }
+
+        .accordion-trigger .chevron {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            transition: transform 0.3s ease;
+            flex-shrink: 0;
+        }
+
+        .accordion-item.open .accordion-trigger .chevron {
+            transform: rotate(180deg);
+        }
+
+        .accordion-body {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s ease;
+        }
+
+        .accordion-item.open .accordion-body {
+            max-height: 5000px;
+        }
+
+        .accordion-inner {
+            padding: 20px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        /* Fase Steps */
+        .phase-grid {
+            display: grid;
+            gap: 16px;
+        }
+
+        .phase-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 24px;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .phase-card:hover {
+            border-color: var(--border-glow);
+            box-shadow: var(--shadow-glow);
+            transform: translateY(-2px);
+        }
+
+        .phase-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 3px;
+        }
+
+        .phase-card:nth-child(1)::before { background: var(--gradient-primary); }
+        .phase-card:nth-child(2)::before { background: var(--gradient-cyan); }
+        .phase-card:nth-child(3)::before { background: var(--gradient-emerald); }
+        .phase-card:nth-child(4)::before { background: var(--gradient-amber); }
+
+        .phase-num {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px; height: 32px;
+            border-radius: 10px;
+            font-size: 0.8rem;
+            font-weight: 800;
+            color: white;
+            margin-bottom: 12px;
+        }
+
+        .phase-card:nth-child(1) .phase-num { background: var(--gradient-primary); }
+        .phase-card:nth-child(2) .phase-num { background: var(--gradient-cyan); }
+        .phase-card:nth-child(3) .phase-num { background: var(--gradient-emerald); }
+        .phase-card:nth-child(4) .phase-num { background: var(--gradient-amber); }
+
+        .phase-card h3 {
+            font-size: 1.05rem;
+            margin-bottom: 8px;
+        }
+
+        .phase-card p {
+            color: var(--text-secondary);
+            font-size: 0.88rem;
+        }
+
+        /* Option Cards */
+        .options-grid {
+            display: grid;
+            gap: 16px;
+            margin: 16px 0;
+        }
+
+        .option-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 24px;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .option-card:hover {
+            border-color: var(--border-glow);
+            box-shadow: var(--shadow-glow);
+        }
+
+        .option-card.recommended {
+            border-color: rgba(52, 211, 153, 0.3);
+        }
+
+        .option-card.recommended::after {
+            content: '⭐ Rekomendasi';
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            padding: 4px 12px;
+            background: rgba(52, 211, 153, 0.12);
+            color: var(--accent-emerald);
+            font-size: 0.72rem;
+            font-weight: 700;
+            border-radius: 100px;
+        }
+
+        .option-card.best::after {
+            content: '⭐⭐ Terbaik';
+        }
+
+        .option-label {
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        .option-card h4 {
+            font-size: 1rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+            color: var(--text-primary);
+        }
+
+        /* Mermaid */
+        .mermaid-wrapper {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 32px;
+            margin: 20px 0;
+            text-align: center;
+            overflow-x: auto;
+        }
+
+        .mermaid {
+            display: inline-block;
+        }
+
+        /* Timeline */
+        .timeline-table {
+            margin: 20px 0;
+        }
+
+        /* Review Section */
+        .review-section {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.08), rgba(139, 92, 246, 0.06));
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            border-radius: var(--radius);
+            padding: 32px;
+            margin: 40px 0;
+        }
+
+        .review-section h3 {
+            color: var(--accent-indigo);
+            margin-bottom: 16px;
+        }
+
+        .review-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .review-list li {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.04);
+            color: var(--text-secondary);
+            font-size: 0.92rem;
+        }
+
+        .review-list li:last-child { border-bottom: none; }
+
+        .review-num {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 24px; height: 24px;
+            background: rgba(99, 102, 241, 0.15);
+            border-radius: 7px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: var(--accent-indigo);
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 40px 0;
+            color: var(--text-muted);
+            font-size: 0.82rem;
+            border-top: 1px solid var(--border-color);
+        }
+
+        /* Software Stack Grid */
+        .stack-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+            margin: 16px 0;
+        }
+
+        .stack-item {
+            background: rgba(17, 24, 39, 0.5);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            padding: 16px;
+            text-align: center;
+            transition: all 0.2s;
+        }
+
+        .stack-item:hover {
+            border-color: var(--border-glow);
+            transform: translateY(-2px);
+        }
+
+        .stack-item .icon { font-size: 1.6rem; margin-bottom: 6px; }
+        .stack-item .name { font-weight: 700; font-size: 0.88rem; margin-bottom: 2px; }
+        .stack-item .desc { font-size: 0.76rem; color: var(--text-muted); }
+
+        /* Ext List */
+        .ext-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 8px;
+            margin: 12px 0;
+        }
+
+        .ext-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 14px;
+            background: rgba(17, 24, 39, 0.4);
+            border-radius: var(--radius-xs);
+            font-size: 0.85rem;
+            border: 1px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .ext-item:hover {
+            border-color: var(--border-color);
+        }
+
+        .ext-num {
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 700;
+            color: var(--accent-cyan);
+            font-size: 0.85rem;
+        }
+
+        .ext-name { color: var(--text-secondary); }
+        .ext-ip { color: var(--text-muted); font-size: 0.78rem; font-family: 'JetBrains Mono', monospace; }
+
+        /* Comparison summary cards */
+        .compare-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 12px;
+            margin: 16px 0;
+        }
+
+        .compare-card {
+            background: rgba(17, 24, 39, 0.5);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            padding: 16px;
+            transition: all 0.2s;
+        }
+
+        .compare-card:hover { border-color: var(--border-glow); }
+        .compare-card h5 { font-size: 0.88rem; margin-bottom: 6px; }
+        .compare-card .val { font-size: 0.82rem; color: var(--text-muted); }
+
+        /* Animations */
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(0.8); }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .hero { padding: 48px 0 32px; }
+            .container { padding: 0 16px; }
+            .card, .phase-card, .option-card, .review-section { padding: 20px; }
+            .toc-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <!-- HERO -->
+    <header class="hero">
+        <div class="hero-badge">
+            <span class="dot"></span>
+            Dokumen Teknis — Call Center Darurat
+        </div>
+        <h1>Implementasi Sistem Call Center Darurat Kabupaten</h1>
+        <p>Analisis komprehensif & rencana implementasi menggunakan <strong>FreePBX/Asterisk</strong>, GSM Gateway 16 Port, VPN WireGuard, dan integrasi API realtime untuk layanan darurat kesehatan.</p>
+    </header>
+
+    <!-- TABLE OF CONTENTS -->
+    <nav class="toc" id="toc">
+        <h3>📑 Daftar Isi</h3>
+        <div class="toc-grid">
+            <a href="#section-1"><span class="num">1</span> Software Open-Source Terbaik</a>
+            <a href="#section-2"><span class="num">2</span> Step-by-Step Implementasi</a>
+            <a href="#section-3"><span class="num">3</span> Routing Otomatis ke Puskesmas Terdekat</a>
+            <a href="#section-4"><span class="num">4</span> Setup Call Divert / Forward</a>
+            <a href="#section-5"><span class="num">5</span> Call History Logs via API Realtime</a>
+            <a href="#section-6"><span class="num">6</span> Arsitektur & Timeline</a>
+        </div>
+    </nav>
+
+    <!-- ============================================ -->
+    <!-- SECTION 1: SOFTWARE -->
+    <!-- ============================================ -->
+    <section class="section" id="section-1">
+        <div class="section-header">
+            <div class="section-icon" style="background: var(--gradient-primary);">🖥️</div>
+            <h2>
+                <small>Pertanyaan 1</small>
+                Software Open-Source yang Paling Cocok
+            </h2>
+        </div>
+
+        <div class="card">
+            <h3>🏆 Rekomendasi Utama: FreePBX + Asterisk</h3>
+            <p>Dari diagram LLD Anda sudah tertulis "Server FreePBX", dan ini memang pilihan <strong>paling tepat</strong> untuk skenario call center darurat ini. FreePBX menyediakan GUI lengkap di atas Asterisk engine yang powerful.</p>
+
+            <div class="alert alert-tip">
+                <span class="alert-icon">💡</span>
+                <div class="alert-content">
+                    <strong>Tip</strong>
+                    <p><strong>FreePBX 17 (berbasis Asterisk 21)</strong> adalah versi terbaru. Untuk server tower/workstation dengan 11 extension + 16 port GSM gateway, spesifikasi minimum cukup <strong>4 core CPU, 4 GB RAM, 50 GB SSD</strong>. FreePBX menyediakan ISO distribusi <strong>SNG7</strong> (berbasis Rocky Linux) yang langsung siap pakai.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Comparison Table -->
+        <div class="card">
+            <h3>📊 Perbandingan Platform IP-PBX Open-Source</h3>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Kriteria</th>
+                            <th class="highlight-col">FreePBX / Asterisk</th>
+                            <th>FusionPBX / FreeSwitch</th>
+                            <th>Issabel</th>
+                            <th>Wazo</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>IVR (Virtual Operator)</td>
+                            <td class="highlight-col"><span class="tag tag-green">✅ Sangat Lengkap</span></td>
+                            <td><span class="tag tag-green">✅ Baik</span></td>
+                            <td><span class="tag tag-green">✅ Baik</span></td>
+                            <td><span class="tag tag-green">✅ Baik</span></td>
+                        </tr>
+                        <tr>
+                            <td>GSM Gateway Support</td>
+                            <td class="highlight-col"><span class="tag tag-green">✅ Native DAHDI + SIP</span></td>
+                            <td><span class="tag tag-green">✅ SIP Trunk</span></td>
+                            <td><span class="tag tag-green">✅ SIP Trunk</span></td>
+                            <td><span class="tag tag-green">✅ SIP Trunk</span></td>
+                        </tr>
+                        <tr>
+                            <td>Call Queue / Ring Group</td>
+                            <td class="highlight-col"><span class="tag tag-green">✅ Built-in Module</span></td>
+                            <td><span class="tag tag-amber">⚠️ Manual config</span></td>
+                            <td><span class="tag tag-green">✅ Built-in</span></td>
+                            <td><span class="tag tag-green">✅ Built-in</span></td>
+                        </tr>
+                        <tr>
+                            <td>Call Forward / Failover</td>
+                            <td class="highlight-col"><span class="tag tag-green">✅ Follow-Me, CF</span></td>
+                            <td><span class="tag tag-amber">⚠️ Manual dialplan</span></td>
+                            <td><span class="tag tag-green">✅ Built-in</span></td>
+                            <td><span class="tag tag-green">✅ Built-in</span></td>
+                        </tr>
+                        <tr>
+                            <td>CDR API (Call Logs)</td>
+                            <td class="highlight-col"><span class="tag tag-green">✅ REST API + MySQL</span></td>
+                            <td><span class="tag tag-amber">⚠️ Perlu custom</span></td>
+                            <td><span class="tag tag-amber">⚠️ Terbatas</span></td>
+                            <td><span class="tag tag-green">✅ REST API</span></td>
+                        </tr>
+                        <tr>
+                            <td>VPN Remote Extensions</td>
+                            <td class="highlight-col"><span class="tag tag-green">✅ SIP over WG</span></td>
+                            <td><span class="tag tag-green">✅ SIP over WG</span></td>
+                            <td><span class="tag tag-green">✅ SIP over WG</span></td>
+                            <td><span class="tag tag-green">✅ SIP over WG</span></td>
+                        </tr>
+                        <tr>
+                            <td>GUI Management</td>
+                            <td class="highlight-col"><span class="tag tag-green">✅ Web GUI lengkap</span></td>
+                            <td><span class="tag tag-green">✅ Web GUI</span></td>
+                            <td><span class="tag tag-green">✅ Web GUI</span></td>
+                            <td><span class="tag tag-green">✅ Web GUI</span></td>
+                        </tr>
+                        <tr>
+                            <td>Komunitas & Dokumentasi</td>
+                            <td class="highlight-col"><span class="tag tag-green">✅ Sangat besar</span></td>
+                            <td><span class="tag tag-amber">⚠️ Lebih kecil</span></td>
+                            <td><span class="tag tag-amber">⚠️ Sedang</span></td>
+                            <td><span class="tag tag-amber">⚠️ Sedang</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Software Stack -->
+        <div class="card">
+            <h3>🧩 Stack Software Pendukung</h3>
+            <div class="stack-grid">
+                <div class="stack-item">
+                    <div class="icon">📞</div>
+                    <div class="name">FreePBX 17 / Asterisk 21</div>
+                    <div class="desc">Core IP-PBX Engine</div>
+                </div>
+                <div class="stack-item">
+                    <div class="icon">🐧</div>
+                    <div class="name">SNG7 (Rocky Linux 8)</div>
+                    <div class="desc">Operating System</div>
+                </div>
+                <div class="stack-item">
+                    <div class="icon">🔒</div>
+                    <div class="name">WireGuard + pfSense</div>
+                    <div class="desc">VPN Tunnel</div>
+                </div>
+                <div class="stack-item">
+                    <div class="icon">📡</div>
+                    <div class="name">Dinstar / GoIP 16 Port</div>
+                    <div class="desc">GSM Gateway Hardware</div>
+                </div>
+                <div class="stack-item">
+                    <div class="icon">📊</div>
+                    <div class="name">Asterisk AMI + CDR</div>
+                    <div class="desc">Call Logging API</div>
+                </div>
+                <div class="stack-item">
+                    <div class="icon">🗺️</div>
+                    <div class="name">Traccar</div>
+                    <div class="desc">GPS Tracking Ambulans</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================ -->
+    <!-- SECTION 2: STEP BY STEP -->
+    <!-- ============================================ -->
+    <section class="section" id="section-2">
+        <div class="section-header">
+            <div class="section-icon" style="background: var(--gradient-cyan);">🛠️</div>
+            <h2>
+                <small>Pertanyaan 2</small>
+                Metode Step-by-Step Implementasi
+            </h2>
+        </div>
+
+        <!-- Overview Phases -->
+        <div class="phase-grid">
+            <div class="phase-card">
+                <div class="phase-num">1</div>
+                <h3>Persiapan Infrastruktur Jaringan</h3>
+                <p>Setup pfSense + WireGuard di cloud, konfigurasi WireGuard client di setiap Puskesmas. Alokasi subnet VPN <code>10.10.10.0/24</code>.</p>
+                <span class="tag tag-cyan">Minggu 1-2</span>
+            </div>
+            <div class="phase-card">
+                <div class="phase-num">2</div>
+                <h3>Instalasi & Konfigurasi FreePBX</h3>
+                <p>Install FreePBX, konfigurasi SIP Trunk ke GSM Gateway, buat 11 extensions (2 lokal + 9 remote), setup Yealink T31P.</p>
+                <span class="tag tag-cyan">Minggu 2-3</span>
+            </div>
+            <div class="phase-card">
+                <div class="phase-num">3</div>
+                <h3>Konfigurasi IVR & Call Routing</h3>
+                <p>Setup IVR virtual operator (pesan suara), Ring Group untuk Call Center, konfigurasi routing panggilan masuk.</p>
+                <span class="tag tag-cyan">Minggu 3-4</span>
+            </div>
+            <div class="phase-card">
+                <div class="phase-num">4</div>
+                <h3>Setup Inbound Routes & Testing</h3>
+                <p>Konfigurasi inbound routes dari GSM Gateway, integrasi CDR API, end-to-end testing seluruh alur panggilan.</p>
+                <span class="tag tag-cyan">Minggu 4-6</span>
+            </div>
+        </div>
+
+        <!-- Detail Accordion -->
+        <div class="accordion" style="margin-top: 24px;">
+
+            <!-- FASE 1 -->
+            <div class="accordion-item open">
+                <button class="accordion-trigger" onclick="toggleAccordion(this)">
+                    <span>📡 Fase 1: Persiapan Infrastruktur Jaringan (Minggu 1-2)</span>
+                    <span class="chevron">▼</span>
+                </button>
+                <div class="accordion-body">
+                    <div class="accordion-inner">
+                        <h4>Step 1: Setup pfSense + WireGuard di Cloud</h4>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-lang">pfSense Config</span>
+                                <button class="code-copy" onclick="copyCode(this)">Copy</button>
+                            </div>
+                            <pre><span class="comment"># Di pfSense Cloud:</span>
+<span class="comment"># 1. Install package WireGuard via System > Package Manager</span>
+<span class="comment"># 2. Buat WireGuard tunnel interface:</span>
+<span class="comment">#    - Listen Port: 51820</span>
+<span class="comment">#    - Generate keypair</span>
+<span class="comment"># 3. Tambahkan Peer untuk setiap Puskesmas (9 peers)</span>
+<span class="comment">#    dan 1 peer untuk Command Center</span>
+<span class="comment"># 4. Assign IP WireGuard subnet: 10.10.10.0/24</span>
+
+<span class="comment"># Alokasi IP WireGuard:</span>
+<span class="variable">10.10.10.1</span>  → pfSense (WireGuard Server)
+<span class="variable">10.10.10.2</span>  → Command Center (FreePBX)
+<span class="variable">10.10.10.10</span> → Puskesmas 1
+<span class="variable">10.10.10.11</span> → Puskesmas 2
+  ...
+<span class="variable">10.10.10.18</span> → Puskesmas 9</pre>
+                        </div>
+
+                        <h4>Step 2: Setup WireGuard Client di setiap Puskesmas</h4>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-lang">INI — /etc/wireguard/wg0.conf</span>
+                                <button class="code-copy" onclick="copyCode(this)">Copy</button>
+                            </div>
+                            <pre><span class="keyword">[Interface]</span>
+<span class="variable">PrivateKey</span> = <span class="string">&lt;private_key_puskesmas&gt;</span>
+<span class="variable">Address</span>    = <span class="number">10.10.10.10/24</span>  <span class="comment"># sesuai alokasi</span>
+
+<span class="keyword">[Peer]</span>
+<span class="variable">PublicKey</span>           = <span class="string">&lt;public_key_pfsense&gt;</span>
+<span class="variable">Endpoint</span>            = <span class="string">&lt;ip_publik_pfsense&gt;</span>:<span class="number">51820</span>
+<span class="variable">AllowedIPs</span>          = <span class="number">10.10.10.0/24</span>
+<span class="variable">PersistentKeepalive</span> = <span class="number">25</span></pre>
+                        </div>
+
+                        <div class="alert alert-warning">
+                            <span class="alert-icon">⚠️</span>
+                            <div class="alert-content">
+                                <strong>QoS untuk SIP Voice</strong>
+                                <p>Di pfSense, konfigurasikan <strong>Traffic Shaper</strong> untuk memprioritaskan paket SIP/RTP (port UDP 5060 + 10000-20000) agar kualitas suara tidak terganggu saat bandwidth terbatas.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- FASE 2 -->
+            <div class="accordion-item">
+                <button class="accordion-trigger" onclick="toggleAccordion(this)">
+                    <span>🖥️ Fase 2: Instalasi & Konfigurasi FreePBX (Minggu 2-3)</span>
+                    <span class="chevron">▼</span>
+                </button>
+                <div class="accordion-body">
+                    <div class="accordion-inner">
+                        <h4>Step 3: Install FreePBX</h4>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-lang">BASH — Install FreePBX di Debian 12</span>
+                                <button class="code-copy" onclick="copyCode(this)">Copy</button>
+                            </div>
+                            <pre><span class="comment"># Opsi A: Gunakan ISO SNG7 (direkomendasikan)</span>
+<span class="comment"># Download dari https://www.freepbx.org/downloads/</span>
+<span class="comment"># Boot dari USB, install seperti install OS biasa</span>
+
+<span class="comment"># Opsi B: Install di atas Debian 12</span>
+<span class="function">apt update</span> && <span class="function">apt upgrade</span> -y
+<span class="function">apt install</span> -y wget curl
+<span class="keyword">cd</span> /usr/src
+<span class="function">wget</span> <span class="string">https://github.com/FreePBX/sng_freepbx_debian_install/raw/master/sng_freepbx_debian_install.sh</span>
+<span class="function">bash</span> sng_freepbx_debian_install.sh</pre>
+                        </div>
+
+                        <h4>Step 4: Konfigurasi GSM Gateway → FreePBX</h4>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-lang">FreePBX — SIP Trunk Config</span>
+                                <button class="code-copy" onclick="copyCode(this)">Copy</button>
+                            </div>
+                            <pre><span class="comment"># Di GSM Gateway (Dinstar/GoIP):</span>
+<span class="comment"># 1. Akses web admin GSM Gateway (biasanya 192.168.x.x)</span>
+<span class="comment"># 2. Setting SIP Trunk ke arah FreePBX:</span>
+<span class="comment">#    - SIP Server: &lt;IP_FreePBX&gt; (misal 192.168.1.100)</span>
+<span class="comment">#    - SIP Port: 5060</span>
+<span class="comment">#    - Register Mode: Peer-to-Peer atau Registration</span>
+<span class="comment">#    - Masukkan 16 SIM card ke slot GSM Gateway</span>
+
+<span class="comment"># Di FreePBX Web GUI:</span>
+<span class="comment"># Connectivity > Trunks > Add SIP Trunk</span>
+<span class="keyword">Trunk Name:</span> <span class="string">GSM-Gateway</span>
+<span class="keyword">Peer Details:</span>
+  <span class="variable">host</span>=<span class="string">&lt;IP_GSM_Gateway&gt;</span>
+  <span class="variable">type</span>=<span class="string">friend</span>
+  <span class="variable">context</span>=<span class="string">from-trunk</span>
+  <span class="variable">dtmfmode</span>=<span class="string">rfc2833</span>
+  <span class="variable">disallow</span>=<span class="string">all</span>
+  <span class="variable">allow</span>=<span class="string">alaw,ulaw</span></pre>
+                        </div>
+
+                        <h4>Step 5: Buat Extensions (11 Extension)</h4>
+                        <p style="color: var(--text-secondary); margin-bottom: 12px;">Buat extension SIP di FreePBX GUI: <code>Applications > Extensions > Add New SIP Extension</code></p>
+
+                        <div class="ext-grid">
+                            <div class="ext-item">
+                                <span class="ext-num">101</span>
+                                <span class="ext-name">Operator CC 1</span>
+                                <span class="ext-ip">192.168.1.201</span>
+                            </div>
+                            <div class="ext-item">
+                                <span class="ext-num">102</span>
+                                <span class="ext-name">Operator CC 2</span>
+                                <span class="ext-ip">192.168.1.202</span>
+                            </div>
+                            <div class="ext-item">
+                                <span class="ext-num">201</span>
+                                <span class="ext-name">Puskesmas Alas</span>
+                                <span class="ext-ip">10.10.10.10</span>
+                            </div>
+                            <div class="ext-item">
+                                <span class="ext-num">202</span>
+                                <span class="ext-name">Puskesmas Alas Barat</span>
+                                <span class="ext-ip">10.10.10.11</span>
+                            </div>
+                            <div class="ext-item">
+                                <span class="ext-num">203</span>
+                                <span class="ext-name">Puskesmas Buer</span>
+                                <span class="ext-ip">10.10.10.12</span>
+                            </div>
+                            <div class="ext-item">
+                                <span class="ext-num">204</span>
+                                <span class="ext-name">Puskesmas Utan</span>
+                                <span class="ext-ip">10.10.10.13</span>
+                            </div>
+                            <div class="ext-item">
+                                <span class="ext-num">205</span>
+                                <span class="ext-name">Puskesmas Rhee</span>
+                                <span class="ext-ip">10.10.10.14</span>
+                            </div>
+                            <div class="ext-item">
+                                <span class="ext-num">206</span>
+                                <span class="ext-name">Puskesmas Batulanteh</span>
+                                <span class="ext-ip">10.10.10.15</span>
+                            </div>
+                            <div class="ext-item">
+                                <span class="ext-num">207</span>
+                                <span class="ext-name">Puskesmas Moyo Hilir</span>
+                                <span class="ext-ip">10.10.10.16</span>
+                            </div>
+                            <div class="ext-item">
+                                <span class="ext-num">208</span>
+                                <span class="ext-name">Puskesmas Moyo Utara</span>
+                                <span class="ext-ip">10.10.10.17</span>
+                            </div>
+                            <div class="ext-item">
+                                <span class="ext-num">209</span>
+                                <span class="ext-name">Puskesmas Lape</span>
+                                <span class="ext-ip">10.10.10.18</span>
+                            </div>
+                        </div>
+
+                        <h4>Step 6: Konfigurasi Yealink T31P</h4>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-lang">Yealink T31P — Web Admin Config</span>
+                                <button class="code-copy" onclick="copyCode(this)">Copy</button>
+                            </div>
+                            <pre><span class="comment"># Akses via browser: http://&lt;ip_phone&gt;</span>
+<span class="comment"># Account > Register:</span>
+<span class="variable">Display Name</span>  = <span class="string">Puskesmas Alas</span>
+<span class="variable">Register Name</span> = <span class="number">201</span>
+<span class="variable">User Name</span>     = <span class="number">201</span>
+<span class="variable">Password</span>      = <span class="string">&lt;secret_dari_freepbx&gt;</span>
+<span class="variable">SIP Server 1</span>  = <span class="number">10.10.10.2</span> <span class="comment">(IP FreePBX via VPN)</span>
+<span class="variable">Transport</span>     = <span class="string">UDP</span>
+<span class="variable">SIP Port</span>      = <span class="number">5060</span></pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- FASE 3 -->
+            <div class="accordion-item">
+                <button class="accordion-trigger" onclick="toggleAccordion(this)">
+                    <span>🔊 Fase 3: Konfigurasi IVR & Call Routing (Minggu 3-4)</span>
+                    <span class="chevron">▼</span>
+                </button>
+                <div class="accordion-body">
+                    <div class="accordion-inner">
+                        <h4>Step 7: Setup IVR (Virtual Operator / Pesan Suara)</h4>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-lang">FreePBX GUI — Applications > IVR > Add IVR</span>
+                                <button class="code-copy" onclick="copyCode(this)">Copy</button>
+                            </div>
+                            <pre><span class="keyword">IVR Name:</span>        <span class="string">Menu-Darurat</span>
+<span class="keyword">Description:</span>     <span class="string">Menu utama panggilan darurat</span>
+<span class="keyword">Announcement:</span>    <span class="string">"Selamat datang di layanan darurat Kabupaten.</span>
+                  <span class="string"> Tekan 1 untuk berbicara dengan operator,</span>
+                  <span class="string"> Tekan 2 untuk Puskesmas terdekat,</span>
+                  <span class="string"> Atau tetap di saluran untuk disambungkan otomatis."</span>
+
+<span class="keyword">IVR Entries:</span>
+  <span class="number">1</span> → Ring Group: <span class="function">Call-Center-Operators</span> (Ext 101, 102)
+  <span class="number">2</span> → Custom Destination: <span class="function">Puskesmas-Routing</span>
+  <span class="variable">t</span> (timeout) → Ring Group: <span class="function">Call-Center-Operators</span>
+  <span class="variable">i</span> (invalid) → IVR: <span class="function">Menu-Darurat</span> (ulang)</pre>
+                        </div>
+
+                        <h4>Step 8: Setup Ring Group untuk Call Center</h4>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-lang">FreePBX GUI — Applications > Ring Groups</span>
+                                <button class="code-copy" onclick="copyCode(this)">Copy</button>
+                            </div>
+                            <pre><span class="keyword">Ring Group Number:</span>    <span class="number">600</span>
+<span class="keyword">Group Description:</span>    <span class="string">Call-Center-Operators</span>
+<span class="keyword">Extension List:</span>       <span class="number">101</span>, <span class="number">102</span>
+<span class="keyword">Ring Strategy:</span>        <span class="string">ringall</span> <span class="comment">(semua berdering bersamaan)</span>
+<span class="keyword">Ring Time:</span>            <span class="number">30</span> detik
+<span class="keyword">Failover Destination:</span> <span class="string">Voicemail</span> atau <span class="string">IVR</span></pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- FASE 4 -->
+            <div class="accordion-item">
+                <button class="accordion-trigger" onclick="toggleAccordion(this)">
+                    <span>📥 Fase 4: Setup Inbound Routes (Minggu 4)</span>
+                    <span class="chevron">▼</span>
+                </button>
+                <div class="accordion-body">
+                    <div class="accordion-inner">
+                        <h4>Step 9: Inbound Routes dari GSM Gateway</h4>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-lang">FreePBX GUI — Connectivity > Inbound Routes</span>
+                                <button class="code-copy" onclick="copyCode(this)">Copy</button>
+                            </div>
+                            <pre><span class="comment"># Untuk setiap nomor Puskesmas yang masuk via GSM Gateway:</span>
+
+<span class="keyword">Route Name:</span>   <span class="string">Inbound-Puskesmas-Alas</span>
+<span class="keyword">DID Number:</span>   <span class="string">&lt;nomor_sim_puskesmas_alas&gt;</span>
+<span class="keyword">Destination:</span>  <span class="function">IVR > Menu-Darurat</span>
+  <span class="comment">ATAU langsung ke Extension Puskesmas terkait</span>
+
+<span class="comment"># Route untuk nomor utama Call Center:</span>
+<span class="keyword">Route Name:</span>   <span class="string">Inbound-CallCenter-Utama</span>
+<span class="keyword">DID Number:</span>   <span class="string">&lt;nomor_utama&gt;</span>
+<span class="keyword">Destination:</span>  <span class="function">IVR > Menu-Darurat</span></pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- ============================================ -->
+    <!-- SECTION 3: ROUTING OTOMATIS -->
+    <!-- ============================================ -->
+    <section class="section" id="section-3">
+        <div class="section-header">
+            <div class="section-icon" style="background: var(--gradient-emerald);">📍</div>
+            <h2>
+                <small>Pertanyaan 3</small>
+                Routing Otomatis ke Puskesmas Terdekat
+            </h2>
+        </div>
+
+        <div class="alert alert-warning">
+            <span class="alert-icon">⚠️</span>
+            <div class="alert-content">
+                <strong>Keterbatasan Teknis</strong>
+                <p>Routing otomatis berdasarkan lokasi penelepon melalui jaringan GSM <strong>sangat terbatas</strong> karena operator seluler Indonesia (Telkomsel) <strong>tidak menyediakan data geolokasi caller</strong> ke pihak ketiga melalui SIP/GSM Gateway. Namun ada beberapa alternatif solusi:</p>
+            </div>
+        </div>
+
+        <div class="options-grid">
+            <!-- Opsi A -->
+            <div class="option-card recommended">
+                <div class="option-label">OPSI A — Paling Praktis</div>
+                <h4>🔢 Routing berdasarkan Prefix Nomor / BTS Area</h4>
+                <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 12px;">Mapping prefix nomor HP ke wilayah Puskesmas. Meskipun tidak 100% akurat (orang bisa beli SIM di kota lain), ini adalah pendekatan paling realistis tanpa teknologi tambahan.</p>
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Asterisk Dialplan — extensions_custom.conf</span>
+                        <button class="code-copy" onclick="copyCode(this)">Copy</button>
+                    </div>
+                    <pre><span class="keyword">[from-gsm-routing]</span>
+<span class="comment">; Nomor dengan prefix area Alas</span>
+<span class="function">exten</span> => <span class="variable">_0817620XXXXX</span>,1,<span class="function">Goto</span>(<span class="string">puskesmas-alas</span>,s,1)
+<span class="comment">; Nomor dengan prefix area Utan</span>
+<span class="function">exten</span> => <span class="variable">_0817621XXXXX</span>,1,<span class="function">Goto</span>(<span class="string">puskesmas-utan</span>,s,1)
+<span class="comment">; Default → ke Call Center</span>
+<span class="function">exten</span> => <span class="variable">_.</span>,1,<span class="function">Goto</span>(<span class="string">call-center-queue</span>,s,1)
+
+<span class="keyword">[puskesmas-alas]</span>
+<span class="function">exten</span> => s,1,<span class="function">Dial</span>(SIP/<span class="number">201</span>,<span class="number">30</span>)  <span class="comment">; Ring Puskesmas Alas 30 detik</span>
+<span class="function">exten</span> => s,n,<span class="function">Goto</span>(<span class="string">call-center-queue</span>,s,1) <span class="comment">; Failover ke CC</span>
+
+<span class="keyword">[puskesmas-utan]</span>
+<span class="function">exten</span> => s,1,<span class="function">Dial</span>(SIP/<span class="number">204</span>,<span class="number">30</span>)
+<span class="function">exten</span> => s,n,<span class="function">Goto</span>(<span class="string">call-center-queue</span>,s,1)</pre>
+                </div>
+            </div>
+
+            <!-- Opsi B -->
+            <div class="option-card">
+                <div class="option-label">OPSI B — Paling Akurat Tanpa Teknologi Tambahan</div>
+                <h4>🔊 Routing via IVR + DTMF Input</h4>
+                <p style="color: var(--text-secondary); font-size: 0.9rem;">Penelepon diminta memilih wilayah melalui menu IVR:</p>
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">IVR Script</span>
+                    </div>
+                    <pre><span class="string">"Tekan 1 untuk wilayah Alas,</span>
+<span class="string"> Tekan 2 untuk wilayah Utan,</span>
+<span class="string"> Tekan 3 untuk wilayah Buer,</span>
+<span class="string"> Tekan 4 untuk wilayah Rhee, ..."</span>
+
+<span class="comment">→ Kemudian di-route ke Puskesmas sesuai pilihan.</span></pre>
+                </div>
+            </div>
+
+            <!-- Opsi C -->
+            <div class="option-card recommended best">
+                <div class="option-label">OPSI C — Paling Canggih & Akurat (Long-term)</div>
+                <h4>📱 Integrasi dengan Aplikasi Mobile (Flutter)</h4>
+                <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 12px;">Karena di diagram sudah ada Custom Mobile App (Flutter), bisa diintegrasikan untuk routing berbasis GPS:</p>
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Python — Server-side Logic (Pseudo-code)</span>
+                        <button class="code-copy" onclick="copyCode(this)">Copy</button>
+                    </div>
+                    <pre><span class="comment"># Alur:</span>
+<span class="comment"># 1. Masyarakat install app darurat</span>
+<span class="comment"># 2. App mengirim GPS koordinat ke Server Aplikasi Web</span>
+<span class="comment"># 3. Server menghitung Puskesmas terdekat (Haversine formula)</span>
+<span class="comment"># 4. Server trigger panggilan via FreePBX AMI</span>
+<span class="comment"># 5. Sekaligus dispatch ambulans terdekat via Traccar data</span>
+
+<span class="keyword">from</span> math <span class="keyword">import</span> radians, sin, cos, sqrt, atan2
+
+<span class="keyword">def</span> <span class="function">haversine</span>(lat1, lon1, lat2, lon2):
+    R = <span class="number">6371</span>  <span class="comment"># km</span>
+    dlat = radians(lat2 - lat1)
+    dlon = radians(lon2 - lon1)
+    a = sin(dlat/<span class="number">2</span>)**<span class="number">2</span> + cos(radians(lat1)) * cos(radians(lat2)) * sin(dlon/<span class="number">2</span>)**<span class="number">2</span>
+    <span class="keyword">return</span> R * <span class="number">2</span> * atan2(sqrt(a), sqrt(<span class="number">1</span>-a))
+
+lat, lon = request.gps_coordinates
+nearest = <span class="function">min</span>(puskesmas_list, key=<span class="keyword">lambda</span> p: haversine(lat, lon, p.lat, p.lon))
+ami.<span class="function">originate</span>(channel=<span class="string">f'SIP/{nearest.extension}'</span>, ...)</pre>
+                </div>
+            </div>
+        </div>
+
+        <div class="alert alert-tip">
+            <span class="alert-icon">💡</span>
+            <div class="alert-content">
+                <strong>Rekomendasi: Gabungkan Ketiga Opsi</strong>
+                <p><strong>Opsi A</strong> sebagai default routing otomatis → <strong>Opsi B</strong> sebagai fallback manual di IVR → <strong>Opsi C</strong> untuk pengguna yang memiliki aplikasi mobile (pengembangan long-term).</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================ -->
+    <!-- SECTION 4: CALL DIVERT -->
+    <!-- ============================================ -->
+    <section class="section" id="section-4">
+        <div class="section-header">
+            <div class="section-icon" style="background: var(--gradient-amber);">↩️</div>
+            <h2>
+                <small>Pertanyaan 4</small>
+                Setup Call Divert: Puskesmas Tidak Angkat → Forward ke Call Center
+            </h2>
+        </div>
+
+        <div class="options-grid">
+            <!-- Method 1 -->
+            <div class="option-card recommended">
+                <div class="option-label">METODE 1 — Paling Mudah</div>
+                <h4>📋 Follow-Me di FreePBX</h4>
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">FreePBX GUI — Applications > Follow Me</span>
+                        <button class="code-copy" onclick="copyCode(this)">Copy</button>
+                    </div>
+                    <pre><span class="comment"># Untuk setiap extension Puskesmas (201-209):</span>
+
+<span class="keyword">Extension 201</span> (Puskesmas Alas):
+  <span class="variable">Follow-Me List:</span>       <span class="number">201</span>
+  <span class="variable">Ring Time:</span>             <span class="number">20</span> detik <span class="comment">(ring dulu di Puskesmas)</span>
+  <span class="variable">Destination no answer:</span> Ring Group <span class="number">600</span> <span class="comment">(Call Center Operators)</span>
+  <span class="variable">Confirm Calls:</span>         <span class="string">No</span>
+  <span class="variable">Announcement:</span>          <span class="string">None</span></pre>
+                </div>
+            </div>
+
+            <!-- Method 2 -->
+            <div class="option-card">
+                <div class="option-label">METODE 2 — Custom Dialplan</div>
+                <h4>⚙️ Call Forward No Answer via Dialplan</h4>
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">Asterisk — extensions_custom.conf</span>
+                        <button class="code-copy" onclick="copyCode(this)">Copy</button>
+                    </div>
+                    <pre><span class="keyword">[puskesmas-with-failover]</span>
+<span class="function">exten</span> => <span class="number">201</span>,1,<span class="function">Dial</span>(SIP/<span class="number">201</span>,<span class="number">20</span>)           <span class="comment">; Ring Puskesmas 20 detik</span>
+<span class="function">exten</span> => <span class="number">201</span>,n,<span class="function">GotoIf</span>($[<span class="string">"${DIALSTATUS}"</span> = <span class="string">"NOANSWER"</span>]?noanswer)
+<span class="function">exten</span> => <span class="number">201</span>,n,<span class="function">GotoIf</span>($[<span class="string">"${DIALSTATUS}"</span> = <span class="string">"BUSY"</span>]?busy)
+<span class="function">exten</span> => <span class="number">201</span>,n,<span class="function">Hangup</span>()
+<span class="function">exten</span> => <span class="number">201</span>,n(noanswer),<span class="function">Goto</span>(<span class="string">call-center-queue</span>,s,1)
+<span class="function">exten</span> => <span class="number">201</span>,n(busy),<span class="function">Goto</span>(<span class="string">call-center-queue</span>,s,1)
+
+<span class="keyword">[call-center-queue]</span>
+<span class="function">exten</span> => s,1,<span class="function">Queue</span>(<span class="string">call-center</span>,t,,,<span class="number">30</span>)     <span class="comment">; Masuk queue CC, timeout 30s</span>
+<span class="function">exten</span> => s,n,<span class="function">VoiceMail</span>(<span class="number">100</span>@default,u)      <span class="comment">; Jika CC juga ga angkat → VM</span></pre>
+                </div>
+            </div>
+
+            <!-- Method 3 -->
+            <div class="option-card recommended best">
+                <div class="option-label">METODE 3 — Paling Profesional</div>
+                <h4>📊 Queue dengan Priority</h4>
+                <div class="code-block">
+                    <div class="code-header">
+                        <span class="code-lang">FreePBX GUI — Applications > Queues > Add Queue</span>
+                        <button class="code-copy" onclick="copyCode(this)">Copy</button>
+                    </div>
+                    <pre><span class="keyword">Queue Number:</span>       <span class="number">700</span>
+<span class="keyword">Queue Name:</span>         <span class="string">Emergency-Queue</span>
+<span class="keyword">Static Agents:</span>      <span class="number">101</span>, <span class="number">102</span> <span class="comment">(Operator CC)</span>
+<span class="keyword">Ring Strategy:</span>      <span class="string">rrmemory</span> <span class="comment">(round-robin with memory)</span>
+<span class="keyword">Max Wait Time:</span>      <span class="number">120</span> detik
+<span class="keyword">Join Announcement:</span>  <span class="string">"Panggilan Anda sedang dialihkan ke operator..."</span>
+<span class="keyword">Failover:</span>           Voicemail <span class="number">100</span>
+
+<span class="comment"># Kemudian di Follow-Me setiap Puskesmas:</span>
+<span class="comment"># No Answer Destination → Queue 700</span></pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- Call Flow Diagram -->
+        <div class="card">
+            <h3>📊 Alur Panggilan Lengkap</h3>
+            <div class="mermaid-wrapper">
+                <div class="mermaid">
+                    flowchart TD
+                        A["📱 Masyarakat Telepon"] --> B["📡 GSM Gateway"]
+                        B --> C["🖥️ FreePBX"]
+                        C --> D{"🔊 IVR Menu"}
+                        D -->|"Tekan 1"| E["👩‍💼 Call Center\nExt 101, 102"]
+                        D -->|"Tekan 2"| F{"🏥 Route ke\nPuskesmas Terdekat"}
+                        D -->|"Timeout"| E
+                        F --> G["📞 Ring Puskesmas\n20 detik"]
+                        G -->|"Diangkat ✅"| H["Terhubung"]
+                        G -->|"Tidak Diangkat ❌"| I["↩️ Divert ke\nCall Center Queue"]
+                        I --> E
+                        E -->|"Diangkat ✅"| J["Operator Handle"]
+                        E -->|"Semua Sibuk"| K["📝 Voicemail +\nNotification"]
+
+                        style A fill:#1e3a5f,stroke:#3b82f6,color:#fff
+                        style B fill:#1e3a5f,stroke:#3b82f6,color:#fff
+                        style C fill:#312e81,stroke:#818cf8,color:#fff
+                        style D fill:#312e81,stroke:#818cf8,color:#fff
+                        style E fill:#14532d,stroke:#22c55e,color:#fff
+                        style F fill:#713f12,stroke:#eab308,color:#fff
+                        style G fill:#713f12,stroke:#eab308,color:#fff
+                        style H fill:#14532d,stroke:#22c55e,color:#fff
+                        style I fill:#7f1d1d,stroke:#ef4444,color:#fff
+                        style J fill:#14532d,stroke:#22c55e,color:#fff
+                        style K fill:#7f1d1d,stroke:#ef4444,color:#fff
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================ -->
+    <!-- SECTION 5: CDR API REALTIME -->
+    <!-- ============================================ -->
+    <section class="section" id="section-5">
+        <div class="section-header">
+            <div class="section-icon" style="background: var(--gradient-rose);">📡</div>
+            <h2>
+                <small>Pertanyaan 5</small>
+                Call History Logs via API Realtime
+            </h2>
+        </div>
+
+        <div class="alert alert-tip">
+            <span class="alert-icon">✅</span>
+            <div class="alert-content">
+                <strong>Ya, sangat bisa REALTIME!</strong>
+                <p>FreePBX/Asterisk memiliki <strong>3 mekanisme</strong> untuk mengirim Call History Logs ke server eksternal, mulai dari event-driven realtime hingga database sync.</p>
+            </div>
+        </div>
+
+        <!-- Comparison Table -->
+        <div class="card">
+            <h3>📊 Perbandingan 3 Mekanisme</h3>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Mekanisme</th>
+                            <th>Realtime?</th>
+                            <th>Kompleksitas</th>
+                            <th>Data yang Tersedia</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>AMI Events</td>
+                            <td><span class="tag tag-green">✅ Benar-benar realtime</span></td>
+                            <td><span class="tag tag-amber">Sedang</span></td>
+                            <td>Call start, ringing, answer, hangup, CDR</td>
+                        </tr>
+                        <tr>
+                            <td>CDR DB Polling</td>
+                            <td><span class="tag tag-amber">⚠️ Semi-realtime (5-30s delay)</span></td>
+                            <td><span class="tag tag-green">Rendah</span></td>
+                            <td>CDR lengkap setelah call selesai</td>
+                        </tr>
+                        <tr>
+                            <td>CDR Adaptive ODBC</td>
+                            <td><span class="tag tag-green">✅ Realtime (write langsung)</span></td>
+                            <td><span class="tag tag-green">Rendah</span></td>
+                            <td>CDR langsung ke DB eksternal</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="accordion">
+            <!-- Mechanism 1 -->
+            <div class="accordion-item open">
+                <button class="accordion-trigger" onclick="toggleAccordion(this)">
+                    <span>⚡ Mekanisme 1: AMI Events — Event Realtime ⭐⭐ (Rekomendasi)</span>
+                    <span class="chevron">▼</span>
+                </button>
+                <div class="accordion-body">
+                    <div class="accordion-inner">
+                        <p style="color: var(--text-secondary); margin-bottom: 16px;">AMI (Asterisk Manager Interface) memberikan event <strong>REALTIME</strong> setiap ada panggilan masuk/keluar/selesai. Ini adalah metode paling powerful.</p>
+
+                        <h4>Konfigurasi AMI:</h4>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-lang">INI — /etc/asterisk/manager.conf</span>
+                                <button class="code-copy" onclick="copyCode(this)">Copy</button>
+                            </div>
+                            <pre><span class="keyword">[general]</span>
+<span class="variable">enabled</span>  = <span class="string">yes</span>
+<span class="variable">port</span>     = <span class="number">5038</span>
+<span class="variable">bindaddr</span> = <span class="number">0.0.0.0</span>
+
+<span class="keyword">[api-user]</span>
+<span class="variable">secret</span> = <span class="string">rahasia123</span>
+<span class="variable">deny</span>   = <span class="number">0.0.0.0/0.0.0.0</span>
+<span class="variable">permit</span> = <span class="number">127.0.0.1/255.255.255.0</span>
+<span class="variable">permit</span> = <span class="number">10.10.10.0/255.255.255.0</span>
+<span class="variable">read</span>   = <span class="string">cdr,call,system</span>
+<span class="variable">write</span>  = <span class="string">command,originate</span></pre>
+                        </div>
+
+                        <h4>Python Listener Script:</h4>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-lang">Python — cdr_listener.py (AMI Event Listener)</span>
+                                <button class="code-copy" onclick="copyCode(this)">Copy</button>
+                            </div>
+                            <pre><span class="keyword">import</span> asyncio
+<span class="keyword">from</span> panoramisk <span class="keyword">import</span> Manager
+
+manager = Manager(
+    host=<span class="string">'127.0.0.1'</span>,
+    port=<span class="number">5038</span>,
+    username=<span class="string">'api-user'</span>,
+    secret=<span class="string">'rahasia123'</span>
+)
+
+<span class="keyword">@manager.register_event</span>(<span class="string">'Cdr'</span>)  <span class="comment"># Event saat panggilan selesai</span>
+<span class="keyword">async def</span> <span class="function">on_cdr</span>(manager, message):
+    <span class="string">"""Kirim CDR ke Server Aplikasi Web via API"""</span>
+    cdr_data = {
+        <span class="string">'call_id'</span>:     message.UniqueID,
+        <span class="string">'source'</span>:      message.Source,
+        <span class="string">'destination'</span>: message.Destination,
+        <span class="string">'start_time'</span>:  message.StartTime,
+        <span class="string">'answer_time'</span>: message.AnswerTime,
+        <span class="string">'end_time'</span>:    message.EndTime,
+        <span class="string">'duration'</span>:    message.Duration,
+        <span class="string">'billsec'</span>:     message.BillableSeconds,
+        <span class="string">'disposition'</span>: message.Disposition,
+        <span class="string">'recording'</span>:   message.get(<span class="string">'RecordingFile'</span>, <span class="string">''</span>)
+    }
+
+    <span class="comment"># Kirim ke Server Aplikasi Web Kustom</span>
+    <span class="keyword">import</span> aiohttp
+    <span class="keyword">async with</span> aiohttp.ClientSession() <span class="keyword">as</span> session:
+        <span class="keyword">await</span> session.post(
+            <span class="string">'https://app-server.example.com/api/v1/call-logs'</span>,
+            json=cdr_data,
+            headers={<span class="string">'Authorization'</span>: <span class="string">'Bearer &lt;api_key&gt;'</span>}
+        )
+    <span class="function">print</span>(<span class="string">f"[REALTIME] CDR sent: {cdr_data['source']} → {cdr_data['destination']}"</span>)
+
+<span class="keyword">@manager.register_event</span>(<span class="string">'Newchannel'</span>)  <span class="comment"># Panggilan BARU masuk</span>
+<span class="keyword">async def</span> <span class="function">on_new_call</span>(manager, message):
+    call_data = {
+        <span class="string">'event'</span>:  <span class="string">'new_call'</span>,
+        <span class="string">'caller'</span>: message.CallerIDNum,
+        <span class="string">'state'</span>:  <span class="string">'ringing'</span>
+    }
+    <span class="comment"># Kirim via WebSocket atau HTTP POST ke dashboard</span>
+    ...
+
+<span class="keyword">@manager.register_event</span>(<span class="string">'Hangup'</span>)  <span class="comment"># Panggilan SELESAI</span>
+<span class="keyword">async def</span> <span class="function">on_hangup</span>(manager, message):
+    call_data = {
+        <span class="string">'event'</span>: <span class="string">'call_ended'</span>,
+        <span class="string">'cause'</span>: message.get(<span class="string">'Cause-txt'</span>, <span class="string">''</span>)
+    }
+    ...
+
+<span class="keyword">async def</span> <span class="function">main</span>():
+    <span class="keyword">await</span> manager.connect()
+    <span class="function">print</span>(<span class="string">"🎧 AMI Listener aktif — menunggu panggilan..."</span>)
+
+asyncio.get_event_loop().run_until_complete(main())
+asyncio.get_event_loop().run_forever()</pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mechanism 2 -->
+            <div class="accordion-item">
+                <button class="accordion-trigger" onclick="toggleAccordion(this)">
+                    <span>🔄 Mekanisme 2: CDR Database Polling + Webhook (Semi-Realtime)</span>
+                    <span class="chevron">▼</span>
+                </button>
+                <div class="accordion-body">
+                    <div class="accordion-inner">
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-lang">SQL — Query CDR dari MySQL</span>
+                                <button class="code-copy" onclick="copyCode(this)">Copy</button>
+                            </div>
+                            <pre><span class="comment">-- FreePBX menyimpan CDR di MySQL: asteriskcdrdb.cdr</span>
+<span class="keyword">SELECT</span> calldate, src, dst, duration, billsec,
+       disposition, uniqueid, recordingfile
+<span class="keyword">FROM</span> asteriskcdrdb.cdr
+<span class="keyword">WHERE</span> calldate > <span class="function">NOW</span>() - <span class="keyword">INTERVAL</span> <span class="number">1</span> <span class="keyword">MINUTE</span>
+<span class="keyword">ORDER BY</span> calldate <span class="keyword">DESC</span>;</pre>
+                        </div>
+
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-lang">Python — cdr_poller.py (Polling setiap 5 detik)</span>
+                                <button class="code-copy" onclick="copyCode(this)">Copy</button>
+                            </div>
+                            <pre><span class="keyword">import</span> mysql.connector
+<span class="keyword">import</span> requests, time
+
+db = mysql.connector.connect(
+    host=<span class="string">"localhost"</span>, user=<span class="string">"freepbxuser"</span>,
+    password=<span class="string">"password"</span>, database=<span class="string">"asteriskcdrdb"</span>
+)
+
+last_id = <span class="number">0</span>
+
+<span class="keyword">while</span> <span class="keyword">True</span>:
+    cursor = db.cursor(dictionary=<span class="keyword">True</span>)
+    cursor.execute(<span class="string">"""
+        SELECT * FROM cdr 
+        WHERE uniqueid > %s ORDER BY calldate ASC
+    """</span>, (last_id,))
+
+    <span class="keyword">for</span> row <span class="keyword">in</span> cursor.fetchall():
+        requests.post(
+            <span class="string">'https://app-server.example.com/api/v1/call-logs'</span>,
+            json={
+                <span class="string">'call_id'</span>: row[<span class="string">'uniqueid'</span>],
+                <span class="string">'source'</span>: row[<span class="string">'src'</span>],
+                <span class="string">'destination'</span>: row[<span class="string">'dst'</span>],
+                <span class="string">'duration'</span>: row[<span class="string">'duration'</span>],
+                <span class="string">'disposition'</span>: row[<span class="string">'disposition'</span>]
+            }
+        )
+        last_id = row[<span class="string">'uniqueid'</span>]
+
+    cursor.close()
+    time.sleep(<span class="number">5</span>)  <span class="comment"># Poll setiap 5 detik</span></pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mechanism 3 -->
+            <div class="accordion-item">
+                <button class="accordion-trigger" onclick="toggleAccordion(this)">
+                    <span>🗄️ Mekanisme 3: CDR Adaptive ODBC (Write Langsung ke DB Eksternal)</span>
+                    <span class="chevron">▼</span>
+                </button>
+                <div class="accordion-body">
+                    <div class="accordion-inner">
+                        <p style="color: var(--text-secondary); margin-bottom: 12px;">Asterisk bisa langsung menulis CDR ke database eksternal via ODBC connector — tanpa perlu script tambahan.</p>
+                        <div class="code-block">
+                            <div class="code-header">
+                                <span class="code-lang">INI — /etc/asterisk/cdr_adaptive_odbc.conf</span>
+                                <button class="code-copy" onclick="copyCode(this)">Copy</button>
+                            </div>
+                            <pre><span class="keyword">[cdr_remote_server]</span>
+<span class="variable">connection</span> = <span class="string">remote_db</span>
+<span class="variable">table</span>      = <span class="string">call_logs</span>
+<span class="keyword">alias</span> start => calldate
+<span class="keyword">alias</span> src   => caller_number
+<span class="keyword">alias</span> dst   => destination_number</pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Server API Example -->
+        <div class="card">
+            <h3>🌐 Contoh API Endpoint di Server Aplikasi Web</h3>
+            <div class="code-block">
+                <div class="code-header">
+                    <span class="code-lang">JavaScript — Express.js API Endpoint</span>
+                    <button class="code-copy" onclick="copyCode(this)">Copy</button>
+                </div>
+                <pre><span class="keyword">const</span> express = <span class="function">require</span>(<span class="string">'express'</span>);
+<span class="keyword">const</span> app = <span class="function">express</span>();
+
+<span class="comment">// Endpoint untuk menerima CDR dari FreePBX</span>
+app.<span class="function">post</span>(<span class="string">'/api/v1/call-logs'</span>, <span class="keyword">async</span> (req, res) => {
+    <span class="keyword">const</span> { call_id, source, destination, start_time,
+            duration, billsec, disposition, recording } = req.body;
+
+    <span class="comment">// Simpan ke MySQL</span>
+    <span class="keyword">await</span> db.<span class="function">query</span>(
+        <span class="string">`INSERT INTO call_logs (call_id, caller, destination,
+         start_time, duration, billsec, status, recording_file)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`</span>,
+        [call_id, source, destination, start_time,
+         duration, billsec, disposition, recording]
+    );
+
+    <span class="comment">// Broadcast ke dashboard via WebSocket (realtime view)</span>
+    io.<span class="function">emit</span>(<span class="string">'new_call_log'</span>, req.body);
+
+    res.<span class="function">json</span>({ status: <span class="string">'ok'</span> });
+});
+
+<span class="comment">// WebSocket untuk dashboard realtime</span>
+<span class="keyword">const</span> io = <span class="function">require</span>(<span class="string">'socket.io'</span>)(server);
+io.<span class="function">on</span>(<span class="string">'connection'</span>, (socket) => {
+    console.<span class="function">log</span>(<span class="string">'Dashboard connected'</span>);
+});</pre>
+            </div>
+        </div>
+
+        <div class="alert alert-tip">
+            <span class="alert-icon">💡</span>
+            <div class="alert-content">
+                <strong>Rekomendasi Kombinasi</strong>
+                <p>Gunakan <strong>AMI Events</strong> untuk notifikasi realtime (panggilan masuk, selesai) ke dashboard, dan <strong>CDR Adaptive ODBC</strong> untuk menyimpan history lengkap ke database Server Aplikasi Web. Kombinasi keduanya memberikan pengalaman paling optimal.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================ -->
+    <!-- SECTION 6: ARCHITECTURE & TIMELINE -->
+    <!-- ============================================ -->
+    <section class="section" id="section-6">
+        <div class="section-header">
+            <div class="section-icon" style="background: linear-gradient(135deg, #8b5cf6, #6366f1);">📐</div>
+            <h2>
+                <small>Ringkasan</small>
+                Arsitektur Data Flow & Timeline
+            </h2>
+        </div>
+
+        <div class="card">
+            <h3>🔄 Arsitektur Data Flow Keseluruhan</h3>
+            <div class="mermaid-wrapper">
+                <div class="mermaid">
+                    flowchart LR
+                        subgraph "MASYARAKAT"
+                            A["📱 Telepon GSM"]
+                        end
+
+                        subgraph "COMMAND CENTER"
+                            B["📡 GSM Gateway\n16 Port"]
+                            C["🖥️ FreePBX\nAsterisk"]
+                            D["🗄️ CDR MySQL"]
+                            E["📊 Server App\nDashboard"]
+                        end
+
+                        subgraph "VPN CLOUD"
+                            F["🔒 pfSense\nWireGuard"]
+                        end
+
+                        subgraph "PUSKESMAS x9"
+                            G["📞 Yealink T31P"]
+                        end
+
+                        A -->|"GSM Call"| B
+                        B -->|"SIP Trunk"| C
+                        C -->|"AMI Events\n(Realtime)"| E
+                        C -->|"CDR Write"| D
+                        D -->|"API Sync"| E
+                        C -->|"SIP over VPN"| F
+                        F -->|"WireGuard"| G
+
+                        style A fill:#1e3a5f,stroke:#3b82f6,color:#fff
+                        style B fill:#1e3a5f,stroke:#3b82f6,color:#fff
+                        style C fill:#312e81,stroke:#818cf8,color:#fff
+                        style D fill:#312e81,stroke:#818cf8,color:#fff
+                        style E fill:#14532d,stroke:#22c55e,color:#fff
+                        style F fill:#713f12,stroke:#eab308,color:#fff
+                        style G fill:#164e63,stroke:#06b6d4,color:#fff
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>📅 Estimasi Timeline Implementasi</h3>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Fase</th>
+                            <th>Kegiatan</th>
+                            <th>Durasi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><span class="tag tag-indigo">Fase 1</span></td>
+                            <td>Setup jaringan VPN (pfSense + WireGuard)</td>
+                            <td><strong>1-2 minggu</strong></td>
+                        </tr>
+                        <tr>
+                            <td><span class="tag tag-cyan">Fase 2</span></td>
+                            <td>Install & konfigurasi FreePBX + GSM Gateway</td>
+                            <td><strong>1 minggu</strong></td>
+                        </tr>
+                        <tr>
+                            <td><span class="tag tag-green">Fase 3</span></td>
+                            <td>Setup Extensions, IVR, Ring Groups, Queue</td>
+                            <td><strong>1 minggu</strong></td>
+                        </tr>
+                        <tr>
+                            <td><span class="tag tag-green">Fase 4</span></td>
+                            <td>Konfigurasi Yealink di semua Puskesmas</td>
+                            <td><strong>1 minggu</strong></td>
+                        </tr>
+                        <tr>
+                            <td><span class="tag tag-amber">Fase 5</span></td>
+                            <td>Setup CDR API + integrasi dashboard</td>
+                            <td><strong>1 minggu</strong></td>
+                        </tr>
+                        <tr>
+                            <td><span class="tag tag-rose">Fase 6</span></td>
+                            <td>Testing end-to-end & fine-tuning</td>
+                            <td><strong>1-2 minggu</strong></td>
+                        </tr>
+                        <tr style="background: rgba(99, 102, 241, 0.06);">
+                            <td><strong style="color: var(--accent-indigo);">TOTAL</strong></td>
+                            <td></td>
+                            <td><strong style="color: var(--accent-indigo);">6-8 minggu</strong></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================ -->
+    <!-- USER REVIEW SECTION -->
+    <!-- ============================================ -->
+    <div class="review-section">
+        <h3>🔍 Pertanyaan Konfirmasi — Perlu Jawaban Anda</h3>
+        <p style="color: var(--text-secondary); margin-bottom: 16px;">Beberapa hal yang perlu dikonfirmasi sebelum lanjut ke tahap eksekusi:</p>
+        <ol class="review-list">
+            <li>
+                <span class="review-num">1</span>
+                <span><strong>Merk & model GSM Gateway</strong> yang sudah dibeli/direncanakan? (Dinstar, GoIP, atau lain?)</span>
+            </li>
+            <li>
+                <span class="review-num">2</span>
+                <span><strong>pfSense di cloud</strong> sudah ada dan running, atau perlu di-setup dari awal?</span>
+            </li>
+            <li>
+                <span class="review-num">3</span>
+                <span><strong>Server Aplikasi Web Kustom</strong> — apakah ini sudah ada (sudah jalan) atau masih akan dibuat? Jika sudah ada, pakai framework apa?</span>
+            </li>
+            <li>
+                <span class="review-num">4</span>
+                <span><strong>Nomor telepon</strong> — apakah 10 nomor Telkomsel sudah tersedia?</span>
+            </li>
+            <li>
+                <span class="review-num">5</span>
+                <span><strong>Recording</strong> — apakah perlu fitur call recording (rekaman percakapan)?</span>
+            </li>
+            <li>
+                <span class="review-num">6</span>
+                <span>Apakah ingin dibuatkan juga <strong>spesifikasi teknis detail</strong> untuk server FreePBX (hardware requirement)?</span>
+            </li>
+        </ol>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+        <p>📄 Dokumen Teknis — Sistem Call Center Darurat Kabupaten KSB</p>
+        <p style="margin-top: 4px;">Generated: 18 September 2026 • Berdasarkan LLD-2 Diagram</p>
+    </footer>
+
+</div>
+
+<script>
+    // Mermaid Init
+    mermaid.initialize({
+        startOnLoad: true,
+        theme: 'dark',
+        themeVariables: {
+            primaryColor: '#312e81',
+            primaryTextColor: '#f1f5f9',
+            primaryBorderColor: '#818cf8',
+            lineColor: '#64748b',
+            secondaryColor: '#1e3a5f',
+            tertiaryColor: '#14532d',
+            fontFamily: 'Inter, sans-serif',
+            fontSize: '13px'
+        },
+        flowchart: {
+            htmlLabels: true,
+            curve: 'basis',
+            padding: 16
+        }
+    });
+
+    // Accordion Toggle
+    function toggleAccordion(btn) {
+        const item = btn.parentElement;
+        item.classList.toggle('open');
+    }
+
+    // Copy Code
+    function copyCode(btn) {
+        const pre = btn.closest('.code-block').querySelector('pre');
+        const text = pre.innerText;
+        navigator.clipboard.writeText(text).then(() => {
+            btn.textContent = 'Copied!';
+            btn.style.color = '#34d399';
+            btn.style.borderColor = '#34d399';
+            setTimeout(() => {
+                btn.textContent = 'Copy';
+                btn.style.color = '';
+                btn.style.borderColor = '';
+            }, 2000);
+        });
+    }
+
+    // Intersection Observer for scroll animations
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.style.opacity = '1';
+                entry.target.style.transform = 'translateY(0)';
+            }
+        });
+    }, { threshold: 0.1 });
+
+    document.querySelectorAll('.section, .card, .phase-card, .option-card').forEach(el => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(20px)';
+        el.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+        observer.observe(el);
+    });
+</script>
+
+</body>
+</html>
